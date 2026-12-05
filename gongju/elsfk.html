@@ -1132,7 +1132,7 @@
         let fireworksStartTime = 0;
         let fireworksLastSpawn = 0;
 
-        // ===== 音频系统 =====
+        // ===== 优化后的音频系统 =====
         let audioCtx = null;
         let soundEnabled = true;
 
@@ -1183,23 +1183,51 @@
         const SFX = {
             move()   { playTone(520, 0.04, 'square', 0.05); },
             rotate() { playTone(660, 0.06, 'triangle', 0.06); },
-            lock()   { playTone(180, 0.08, 'square', 0.06); playTone(140, 0.1, 'square', 0.05, 0.05); },
+            
+            // 沉闷的锁定声：像重物掉在木地板上
+            lock()   { 
+                playTone(120, 0.08, 'triangle', 0.15); 
+                playTone(60, 0.12, 'sine', 0.1, 0.01); 
+            },
+            
             softDrop() { playTone(300, 0.03, 'square', 0.03); },
             hardDrop() { playSweep(900, 120, 0.18, 'sawtooth', 0.07); },
+            
+            // 消行音效：行数越多，越响、越长、越震撼
             clear(lines) {
-                const base = 523.25;
-                const notes = [0, 4, 7, 12];
-                for (let i = 0; i < Math.min(lines, 4); i++) {
-                    playTone(base * Math.pow(2, notes[i] / 12), 0.12, 'triangle', 0.09, i * 0.07);
-                }
-                if (lines >= 4) {
-                    playTone(base * 2, 0.2, 'sine', 0.1, 0.28);
+                if (lines <= 0) return;
+                const base = 440; // A4
+                const config = {
+                    1: { vol: 0.15, dur: 0.25, notes: [0, 7],       arpDelay: 0.08, bass: false },
+                    2: { vol: 0.25, dur: 0.35, notes: [0, 4, 7],    arpDelay: 0.07, bass: false },
+                    3: { vol: 0.35, dur: 0.50, notes: [0, 4, 7, 12], arpDelay: 0.06, bass: true  },
+                    4: { vol: 0.50, dur: 0.80, notes: [0, 4, 7, 12, 16], arpDelay: 0.05, bass: true  }
+                };
+                const cfg = config[Math.min(lines, 4)];
+                
+                // 上行琶音
+                cfg.notes.forEach((semi, i) => {
+                    playTone(
+                        base * Math.pow(2, semi / 12),
+                        cfg.dur, 
+                        'sine',
+                        cfg.vol,
+                        i * cfg.arpDelay
+                    );
+                });
+                
+                // 多重打击与余音
+                if (cfg.bass) {
+                    playTone(base / 2, cfg.dur * 1.5, 'triangle', cfg.vol * 0.8, 0.02);
+                    playTone(base / 4, cfg.dur * 2.5, 'sawtooth', cfg.vol * 0.4, 0.05);
                 }
             },
+            
             gameOver() {
                 const seq = [440, 392, 349, 294, 220];
                 seq.forEach((f, i) => playTone(f, 0.22, 'sawtooth', 0.07, i * 0.16));
             },
+            
             record() {
                 const seq = [523.25, 659.25, 783.99, 1046.5];
                 seq.forEach((f, i) => playTone(f, 0.18, 'triangle', 0.1, i * 0.1));
@@ -1495,7 +1523,7 @@
         }
 
         function showCelebration(newScore) {
-            SFX.record(); // 播放破纪录音效
+            SFX.record();
             celebrationScore.textContent = newScore;
             celebrationBanner.classList.add('show');
             startFireworks();
@@ -1626,7 +1654,7 @@
         function startSoftDrop() {
             if (softDropActive || gameOver || isPaused || !gameStarted) return;
             softDropActive = true;
-            SFX.softDrop(); // 播放软降音效
+            SFX.softDrop();
             if (softDropInterval) clearInterval(softDropInterval);
             softDropInterval = setInterval(() => {
                 if (!gameOver && !isPaused && currentPiece && gameStarted) {
@@ -1673,7 +1701,7 @@
         function startGame() {
             if (gameStarted) return;
             gameStarted = true;
-            initAudio(); // 初始化音频
+            initAudio();
             
             screenOverlay.classList.add('hidden');
             startBtnWrapper.classList.add('hidden');
@@ -1736,7 +1764,7 @@
 
             if (collision(currentPiece.matrix, currentPiece.x, currentPiece.y)) {
                 gameOver = true;
-                SFX.gameOver(); // 播放游戏结束音效
+                SFX.gameOver();
                 if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
                 stopSoftDrop();
                 pauseGameTimer();
@@ -1765,8 +1793,31 @@
 
         function lockPiece() {
             if (!currentPiece) return;
-            SFX.lock(); // 锁定音效
+            
+            // 预判：如果会消行，就不响锁定的声音
+            let willClear = false;
             const { matrix, color, x, y } = currentPiece;
+            for (let r = 0; r < matrix.length; r++) {
+                for (let c = 0; c < matrix[0].length; c++) {
+                    if (matrix[r][c] !== 0) {
+                        const boardY = y + r;
+                        if (boardY >= 0 && boardY < ROWS) {
+                            let rowFull = true;
+                            for (let col = 0; col < COLS; col++) {
+                                if (board[boardY][col] === null && !(x + c === col)) {
+                                    rowFull = false;
+                                    break;
+                                }
+                            }
+                            if (rowFull) willClear = true;
+                        }
+                    }
+                }
+            }
+            // 只有不消行时，才响沉闷的锁定声
+            if (!willClear) SFX.lock();
+
+            // 锁定方块到棋盘
             for (let r = 0; r < matrix.length; r++) {
                 for (let c = 0; c < matrix[0].length; c++) {
                     if (matrix[r][c] !== 0) {
@@ -1800,7 +1851,7 @@
                 }
             }
             if (rowsCleared > 0) {
-                SFX.clear(rowsCleared); // 消除音效
+                SFX.clear(rowsCleared);
                 const points = [0, 100, 300, 600, 1000];
                 score += points[Math.min(rowsCleared, 4)];
                 updateScore();
@@ -1826,7 +1877,7 @@
             if (!collision(currentPiece.matrix, newX, newY)) {
                 currentPiece.x = newX;
                 currentPiece.y = newY;
-                if (dx !== 0) SFX.move(); // 移动音效
+                if (dx !== 0) SFX.move();
                 drawAll();
                 return true;
             } else if (dy === 1) {
@@ -1858,7 +1909,7 @@
                 currentPiece.y -= 1;
                 rotatedDone = true;
             }
-            if (rotatedDone) SFX.rotate(); // 旋转音效
+            if (rotatedDone) SFX.rotate();
             drawAll();
         }
 
@@ -1867,7 +1918,7 @@
             while (!collision(currentPiece.matrix, currentPiece.x, currentPiece.y + 1)) {
                 currentPiece.y += 1;
             }
-            SFX.hardDrop(); // 硬降音效
+            SFX.hardDrop();
             lockPiece();
             drawAll();
             if (gameOver) {
@@ -2092,7 +2143,6 @@
             if (btn) switchTheme(btn.dataset.theme);
         });
 
-        // 静音按钮事件绑定
         const soundToggle = document.getElementById('soundToggle');
         soundToggle.addEventListener('click', function() {
             soundEnabled = !soundEnabled;
