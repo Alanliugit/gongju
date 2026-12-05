@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>双色球 · 机选 + 自定义波色（自动补齐）</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body { height: 100%; }
+
+        body {
+            background: linear-gradient(145deg, #f8f9fc 0%, #e6eef5 100%);
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: clamp(10px, 2.5vw, 20px);
+            margin: 0;
+        }
+
+        @supports (padding: max(0px)) {
+            body {
+                padding-left:  max(10px, env(safe-area-inset-left));
+                padding-right: max(10px, env(safe-area-inset-right));
+                padding-top:   max(10px, env(safe-area-inset-top));
+                padding-bottom:max(10px, env(safe-area-inset-bottom));
+            }
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: clamp(24px, 5vw, 40px);
+            padding: clamp(18px, 4vw, 32px) clamp(14px, 3.5vw, 28px);
+            box-shadow: 0 25px 40px -12px rgba(0, 20, 40, 0.35), inset 0 1px 3px rgba(255,255,255,0.6);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        h1 {
+            font-size: clamp(1.3rem, 4vw, 2rem);
+            font-weight: 600;
+            color: #0b2b44;
+            margin-top: 0;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.5px;
+            flex-wrap: wrap;
+        }
+        h1 small {
+            font-size: clamp(0.75rem, 2.4vw, 1rem);
+            font-weight: 400;
+            color: #5e7e9c;
+            background: #e1ecf5;
+            padding: 2px 12px;
+            border-radius: 40px;
+            margin-left: 4px;
+        }
+
+        .subhead {
+            color: #3d5d7a;
+            margin-bottom: clamp(16px, 3.5vw, 26px);
+            font-size: clamp(0.8rem, 2.6vw, 0.95rem);
+            border-left: 4px solid #2d7fc1;
+            padding: 8px 14px 8px 14px;
+            background: #eef5fb;
+            border-radius: 0 10px 10px 0;
+            line-height: 1.4;
+            width: fit-content;
+            max-width: 100%;
+        }
+
+        .custom-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: clamp(14px, 3vw, 24px);
+            background: #ffffffd9;
+            padding: clamp(12px, 3vw, 18px) clamp(12px, 3vw, 20px);
+            border-radius: clamp(20px, 4vw, 28px);
+            margin-bottom: clamp(18px, 3.5vw, 28px);
+            box-shadow: 0 6px 14px rgba(0, 20, 40, 0.06);
+            border: 1px solid #cbdae8;
+        }
+
+        .pool-section {
+            flex: 1 1 280px;
+            min-width: 0;
+        }
+        .pool-section label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: clamp(0.85rem, 2.8vw, 0.95rem);
+            color: #1b3b56;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .pool-section label .dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .red-dot { background: #d64141; box-shadow: 0 0 0 2px #ffcdcd; }
+        .green-dot { background: #2b8c5e; box-shadow: 0 0 0 2px #bbecd8; }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .input-row input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 14px;
+            border-radius: 40px;
+            border: 1.5px solid #b7cfdd;
+            background: white;
+            font-size: clamp(0.82rem, 2.6vw, 0.95rem);
+            transition: 0.15s;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            letter-spacing: 0.5px;
+        }
+        .input-row input:focus {
+            border-color: #2d7fc1;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(45, 127, 193, 0.2);
+        }
+        .input-row button {
+            background: #f0f5fa;
+            border: 1.5px solid #b7cfdd;
+            border-radius: 40px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #1b3b56;
+            cursor: pointer;
+            transition: 0.1s;
+            white-space: nowrap;
+            min-width: 44px;
+            min-height: 44px;
+            flex-shrink: 0;
+        }
+        .input-row button:hover { background: #dce8f2; border-color: #8fb3cd; }
+        .input-row button:active { transform: scale(0.97); }
+
+        .hint {
+            font-size: clamp(0.72rem, 2.2vw, 0.8rem);
+            color: #687e94;
+            margin-top: 6px;
+            padding-left: 6px;
+            line-height: 1.4;
+        }
+        .hint.warn { color: #b85c1a; font-weight: 500; }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: clamp(10px, 2.5vw, 18px);
+            margin-bottom: 20px;
+        }
+
+        .count-group {
+            display: flex;
+            align-items: center;
+            background: white;
+            border-radius: 50px;
+            border: 1.5px solid #c2d6e6;
+            overflow: hidden;
+        }
+        .count-group button {
+            background: #f2f8ff;
+            border: none;
+            font-size: 1.4rem;
+            font-weight: 500;
+            width: clamp(40px, 10vw, 46px);
+            height: clamp(40px, 10vw, 46px);
+            cursor: pointer;
+            color: #1d4a6e;
+            transition: 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .count-group button:hover { background: #d9e8f5; }
+        .count-group button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .count-group span {
+            font-weight: 600;
+            font-size: 1.2rem;
+            min-width: 50px;
+            text-align: center;
+            color: #0b2b44;
+        }
+
+        .generate-btn {
+            background: #0b2b44;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: clamp(10px, 2.5vw, 12px) clamp(20px, 5vw, 34px);
+            border-radius: 60px;
+            font-size: clamp(0.88rem, 2.8vw, 1rem);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 8px 16px -6px rgba(11, 43, 68, 0.3);
+            transition: 0.15s;
+            min-height: 44px;
+            touch-action: manipulation;
+        }
+        .generate-btn:hover {
+            background: #153d5a;
+            box-shadow: 0 10px 18px -6px rgba(11, 43, 68, 0.45);
+            transform: translateY(-1px);
+        }
+        .generate-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 4px 8px -4px #0b2b44;
+        }
+
+        .reset-btn {
+            background: transparent;
+            border: 1.5px solid #b7cfdd;
+            color: #3b5e7c;
+            padding: 10px clamp(16px, 4vw, 24px);
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+            min-height: 44px;
+            font-size: clamp(0.82rem, 2.6vw, 0.9rem);
+            touch-action: manipulation;
+        }
+        .reset-btn:hover { background: #eaf1f8; border-color: #8fb3cd; }
+
+        /* 去重开关 */
+        .dedupe-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: clamp(0.78rem, 2.4vw, 0.88rem);
+            color: #3b5e7c;
+            font-weight: 500;
+            user-select: none;
+            padding: 6px 4px;
+        }
+        .dedupe-toggle input {
+            width: 18px;
+            height: 18px;
+            accent-color: #0b2b44;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .result-area { margin-top: 24px; }
+
+        .lottery-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ticket {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            background: white;
+            border-radius: clamp(20px, 5vw, 60px);
+            padding: 8px clamp(10px, 2.5vw, 18px) 8px clamp(12px, 3vw, 24px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+            border: 1px solid #dbe7f0;
+            transition: 0.1s;
+            gap: 4px;
+        }
+        .ticket:hover { border-color: #aac3d8; background: #fcfdff; }
+
+        .ticket-index {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #6e8ca8;
+            width: clamp(32px, 8vw, 44px);
+            flex-shrink: 0;
+        }
+
+        .red-numbers, .blue-number {
+            display: flex;
+            gap: clamp(4px, 1.2vw, 8px);
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .red-ball {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: clamp(32px, 8vw, 42px);
+            height: clamp(32px, 8vw, 42px);
+            border-radius: 50%;
+            background: #d64141;
+            color: white;
+            font-weight: 700;
+            font-size: clamp(0.9rem, 2.8vw, 1.2rem);
+            box-shadow: 0 2px 6px rgba(214, 65, 65, 0.3);
+            letter-spacing: 0.5px;
+            border: 1px solid #b52e2e;
+        }
+        .red-ball.custom-red {
+            background: #b12b2b;
+            box-shadow: 0 0 0 2px #fcc;
+        }
+        .red-ball.auto-added {
+            background: #e07a4a;
+            border-color: #c25e2e;
+            box-shadow: 0 0 0 2px #ffe0c0;
+        }
+
+        .blue-ball {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: clamp(32px, 8vw, 42px);
+            height: clamp(32px, 8vw, 42px);
+            border-radius: 50%;
+            background: #2b6a9c;
+            color: white;
+            font-weight: 700;
+            font-size: clamp(0.9rem, 2.8vw, 1.2rem);
+            box-shadow: 0 2px 6px rgba(43, 106, 156, 0.3);
+            border: 1px solid #1d4a6e;
+            margin-left: 6px;
+        }
+        .blue-ball.custom-green {
+            background: #2b8c5e;
+            box-shadow: 0 0 0 2px #b7ebd0;
+            border-color: #1a6b44;
+        }
+
+        .separator {
+            margin: 0 8px;
+            font-weight: 300;
+            color: #bbd1e2;
+            font-size: 1.4rem;
+            user-select: none;
+        }
+
+        .empty-placeholder {
+            color: #a1b8cd;
+            padding: 40px 20px;
+            text-align: center;
+            font-style: italic;
+            background: #f7fafd;
+            border-radius: clamp(20px, 5vw, 60px);
+            border: 1px dashed #c7d9e9;
+            font-size: 0.95rem;
+        }
+
+        .footnote {
+            margin-top: 24px;
+            font-size: 0.75rem;
+            color: #6b8aa5;
+            text-align: center;
+            border-top: 1px solid #c7dae9;
+            padding-top: 16px;
+            line-height: 1.5;
+        }
+
+        .badge {
+            background: #e1ecf5;
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #2b5577;
+            margin-left: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        /* 结果工具栏（复制 / 去重提示） */
+        .result-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .result-toolbar .left-info {
+            font-size: clamp(0.75rem, 2.4vw, 0.85rem);
+            color: #5f7f9a;
+        }
+        .copy-btn {
+            background: #eef5fb;
+            border: 1.5px solid #b7cfdd;
+            color: #1b3b56;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.12s;
+            font-size: clamp(0.78rem, 2.4vw, 0.88rem);
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            touch-action: manipulation;
+        }
+        .copy-btn:hover { background: #dce8f2; border-color: #8fb3cd; }
+        .copy-btn:active { transform: scale(0.97); }
+        .copy-btn.copied {
+            background: #d4f0e0;
+            border-color: #5fbf8a;
+            color: #1a6b44;
+        }
+
+        /* ===== 窄屏优化 ===== */
+        @media (max-width: 520px) {
+            .action-bar { gap: 8px; }
+            .generate-btn { flex: 1 1 100%; justify-content: center; }
+            .reset-btn { flex: 1 1 auto; text-align: center; }
+            .dedupe-toggle { flex: 1 1 100%; }
+            .ticket { border-radius: 20px; }
+            .separator { margin: 0 4px; font-size: 1.1rem; }
+            .blue-ball { margin-left: 2px; }
+        }
+
+        /* ===== 横屏手机 ===== */
+        @media (max-height: 500px) and (orientation: landscape) {
+            body { align-items: flex-start; }
+            .container { padding: 14px 18px; }
+            .subhead { margin-bottom: 12px; }
+            .custom-panel { margin-bottom: 12px; padding: 10px 14px; }
+            .result-area { margin-top: 12px; }
+            .footnote { margin-top: 12px; padding-top: 10px; }
+        }
+
+        /* ===== 触摸设备禁用 hover ===== */
+        @media (hover: none) {
+            .ticket:hover { border-color: #dbe7f0; background: white; }
+            .input-row button:hover { background: #f0f5fa; border-color: #b7cfdd; }
+            .count-group button:hover { background: #f2f8ff; }
+            .generate-btn:hover { background: #0b2b44; transform: none; box-shadow: 0 8px 16px -6px rgba(11, 43, 68, 0.3); }
+            .reset-btn:hover { background: transparent; border-color: #b7cfdd; }
+            .copy-btn:hover { background: #eef5fb; border-color: #b7cfdd; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>
+        🎲 双色球 · 机选
+        <small>自定义波色池 · 自动补齐</small>
+    </h1>
+    <div class="subhead">
+        ⚡ 红球 1–33 选6 · 蓝球 1–16 选1 &nbsp;|&nbsp; 红球池不足6个时自动从1–33补齐（橙色标记）
+    </div>
+
+    <!-- 自定义波色池 -->
+    <div class="custom-panel">
+        <div class="pool-section">
+            <label>
+                <span class="dot red-dot"></span> 红波号池（红球）
+                <span class="badge">1–33</span>
+            </label>
+            <div class="input-row">
+                <input type="text" id="redPoolInput" value="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33" placeholder="逗号分隔，如 1,2,3...">
+                <button id="resetRedPoolBtn" title="恢复默认 1–33">↺</button>
+            </div>
+            <div class="hint" id="redPoolHint">💡 用逗号分隔，号码范围1–33，自动去重。不足6个时系统自动补齐。</div>
+        </div>
+        <div class="pool-section">
+            <label>
+                <span class="dot green-dot"></span> 绿波号池（蓝球）
+                <span class="badge">1–16</span>
+            </label>
+            <div class="input-row">
+                <input type="text" id="greenPoolInput" value="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16" placeholder="逗号分隔，如 1,2,3...">
+                <button id="resetGreenPoolBtn" title="恢复默认 1–16">↺</button>
+            </div>
+            <div class="hint" id="greenPoolHint">💡 用逗号分隔，号码范围1–16，自动去重</div>
+        </div>
+    </div>
+
+    <!-- 操作栏 -->
+    <div class="action-bar">
+        <div class="count-group">
+            <button id="decreaseCount" title="减少一组">–</button>
+            <span id="groupCountDisplay">1</span>
+            <button id="increaseCount" title="增加一组">+</button>
+        </div>
+        <button class="generate-btn" id="generateBtn">
+            <span>✨</span> 生成机选号码
+        </button>
+        <button class="reset-btn" id="resetAllBtn">清空结果</button>
+        <label class="dedupe-toggle" title="开启后批量生成时会去除完全相同的号码组合">
+            <input type="checkbox" id="dedupeCheckbox" checked>
+            批量去重
+        </label>
+    </div>
+
+    <!-- 结果显示区 -->
+    <div class="result-area" id="resultArea">
+        <div class="empty-placeholder">
+            🎯 点击 “生成机选号码” 开始
+        </div>
+    </div>
+    <div class="footnote">
+        * 号码完全随机，仅供娱乐。自定义波色池会实时生效。红球池少于6个时，系统自动从1–33补齐（橙色球标记为自动补齐）。
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- DOM 元素 ----------
+        const redPoolInput = document.getElementById('redPoolInput');
+        const greenPoolInput = document.getElementById('greenPoolInput');
+        const resetRedPoolBtn = document.getElementById('resetRedPoolBtn');
+        const resetGreenPoolBtn = document.getElementById('resetGreenPoolBtn');
+        const groupCountDisplay = document.getElementById('groupCountDisplay');
+        const decreaseBtn = document.getElementById('decreaseCount');
+        const increaseBtn = document.getElementById('increaseCount');
+        const generateBtn = document.getElementById('generateBtn');
+        const resetAllBtn = document.getElementById('resetAllBtn');
+        const resultArea = document.getElementById('resultArea');
+        const redPoolHint = document.getElementById('redPoolHint');
+        const greenPoolHint = document.getElementById('greenPoolHint');
+        const dedupeCheckbox = document.getElementById('dedupeCheckbox');
+
+        // ---------- 状态 ----------
+        let groupCount = 1;
+        const MAX_GROUP = 20;
+        const RED_MIN = 1, RED_MAX = 33;
+        const GREEN_MIN = 1, GREEN_MAX = 16;
+
+        // ---------- 工具函数 ----------
+        function parsePool(inputStr, min, max) {
+            const rawTokens = inputStr.split(/[,，\s]+/).filter(t => t.trim() !== '');
+            const numbers = new Set();
+            for (let token of rawTokens) {
+                const num = Number(token.trim());
+                if (!isNaN(num) && Number.isInteger(num) && num >= min && num <= max) {
+                    numbers.add(num);
+                }
+            }
+            return Array.from(numbers).sort((a, b) => a - b);
+        }
+
+        function getRedPool() { return parsePool(redPoolInput.value, RED_MIN, RED_MAX); }
+        function getGreenPool() { return parsePool(greenPoolInput.value, GREEN_MIN, GREEN_MAX); }
+
+        function randomSample(arr, k) {
+            if (k > arr.length) return null;
+            const copy = [...arr];
+            const result = [];
+            const n = copy.length;
+            for (let i = 0; i < k; i++) {
+                const randIndex = i + Math.floor(Math.random() * (n - i));
+                [copy[i], copy[randIndex]] = [copy[randIndex], copy[i]];
+                result.push(copy[i]);
+            }
+            return result.sort((a, b) => a - b);
+        }
+
+        function randomPick(arr) {
+            if (arr.length === 0) return null;
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function autoCompleteReds(userReds, countNeeded) {
+            const fullRange = [];
+            for (let i = RED_MIN; i <= RED_MAX; i++) fullRange.push(i);
+            const available = fullRange.filter(n => !userReds.includes(n));
+            if (available.length < countNeeded) return null;
+            const autoPicked = randomSample(available, countNeeded);
+            if (!autoPicked) return null;
+            return {
+                allReds: [...userReds, ...autoPicked].sort((a, b) => a - b),
+                autoReds: autoPicked
+            };
+        }
+
+        // ---------- 实时更新提示 ----------
+        function updateRedPoolHint() {
+            const pool = getRedPool();
+            if (pool.length >= 6) {
+                redPoolHint.textContent = `💡 当前红波池 ${pool.length} 个号码（足够6个），正常抽取。`;
+                redPoolHint.classList.remove('warn');
+            } else {
+                redPoolHint.textContent = `⚠️ 当前红波池仅 ${pool.length} 个号码，不足6个，系统将自动从1–33随机补齐。`;
+                redPoolHint.classList.add('warn');
+            }
+        }
+
+        function updateGreenPoolHint() {
+            const pool = getGreenPool();
+            if (pool.length >= 1) {
+                greenPoolHint.textContent = `💡 当前绿波池 ${pool.length} 个号码，正常抽取。`;
+                greenPoolHint.classList.remove('warn');
+            } else {
+                greenPoolHint.textContent = `⚠️ 绿波池为空，请至少输入1个蓝球号码。`;
+                greenPoolHint.classList.add('warn');
+            }
+        }
+
+        // ---------- 去重键 ----------
+        function ticketKey(t) {
+            return t.reds.join(',') + '|' + t.blue;
+        }
+
+        // ---------- 核心生成 ----------
+        function generateTickets() {
+            const userReds = getRedPool();
+            const greenPool = getGreenPool();
+
+            if (greenPool.length < 1) {
+                alert('绿波号池不足！需要至少1个蓝球号码，请检查输入。');
+                return;
+            }
+
+            const dedupe = dedupeCheckbox.checked;
+
+            // 理论最大组合数（用于去重上限保护）
+            const totalPossible = (() => {
+                const c33_6 = 1107568; // C(33,6)
+                return c33_6 * greenPool.length;
+            })();
+
+            if (dedupe && groupCount > totalPossible) {
+                alert(`去重模式最多可生成 ${totalPossible} 组（已超过组合上限）`);
+                return;
+            }
+
+            let finalRedsPool = userReds;
+            let autoCompleted = false;
+
+            if (userReds.length < 6) {
+                const result = autoCompleteReds(userReds, 6 - userReds.length);
+                if (!result) {
+                    alert('号码池异常：即使从1–33补齐也无法凑齐6个红球，请检查。');
+                    return;
+                }
+                finalRedsPool = result.allReds;
+                autoCompleted = true;
+            }
+
+            const tickets = [];
+            const seen = new Set();
+            let attempts = 0;
+            const MAX_ATTEMPTS = dedupe ? groupCount * 60 : 1;
+
+            while (tickets.length < groupCount && attempts < MAX_ATTEMPTS) {
+                attempts++;
+                let reds, autoReds = [];
+                if (autoCompleted) {
+                    const comp = autoCompleteReds(userReds, 6 - userReds.length);
+                    if (!comp) { alert('抽取失败：自动补齐异常。'); return; }
+                    reds = comp.allReds;
+                    autoReds = comp.autoReds;
+                } else {
+                    reds = randomSample(userReds, 6);
+                    if (!reds) { alert('抽取失败，请检查红波号池。'); return; }
+                }
+                const blue = randomPick(greenPool);
+                if (blue === null) { alert('抽取失败：蓝球池异常。'); return; }
+
+                const candidate = { reds, blue, autoReds };
+
+                if (dedupe) {
+                    const key = ticketKey(candidate);
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                }
+                tickets.push(candidate);
+            }
+
+            if (tickets.length < groupCount) {
+                console.warn(`去重后仅能生成 ${tickets.length} 组（目标 ${groupCount} 组）`);
+            }
+
+            renderTickets(tickets, userReds, greenPool, autoCompleted);
+        }
+
+        // ---------- 渲染 ----------
+        function renderTickets(tickets, userReds, greenPool, autoCompleted) {
+            const isRedCustom = userReds.length !== 33 || !userReds.every((v, i) => v === i + 1);
+            const isGreenCustom = greenPool.length !== 16 || !greenPool.every((v, i) => v === i + 1);
+
+            let html = '<div class="result-toolbar">';
+            html += `<div class="left-info">共 ${tickets.length} 组号码</div>`;
+            html += `<button class="copy-btn" id="copyAllBtn"><span>📋</span> 复制全部</button>`;
+            html += `</div>`;
+
+            html += '<div class="lottery-grid">';
+            tickets.forEach((ticket, idx) => {
+                html += `<div class="ticket">`;
+                html += `<span class="ticket-index">#${idx + 1}</span>`;
+                html += `<div class="red-numbers">`;
+                ticket.reds.forEach(num => {
+                    const isAuto = ticket.autoReds.includes(num);
+                    let cls = 'red-ball';
+                    if (isAuto) cls += ' auto-added';
+                    else if (isRedCustom) cls += ' custom-red';
+                    html += `<span class="${cls}" title="${isAuto ? '自动补齐' : '手动输入'}">${num.toString().padStart(2, '0')}</span>`;
+                });
+                html += `</div>`;
+                html += `<span class="separator">+</span>`;
+                html += `<div class="blue-number">`;
+                const blueCustomClass = isGreenCustom ? 'custom-green' : '';
+                html += `<span class="blue-ball ${blueCustomClass}">${ticket.blue.toString().padStart(2, '0')}</span>`;
+                html += `</div>`;
+                html += `</div>`;
+            });
+            html += `</div>`;
+
+            let infoHtml = `<div style="margin-top: 16px; font-size: 0.8rem; color: #5f7f9a; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">`;
+            infoHtml += `<span>🔴 红波池: ${userReds.length} 个号码</span>`;
+            if (autoCompleted) {
+                infoHtml += `<span style="color: #b85c1a;">🟠 自动补齐已启用（每注从1–33随机补足6个）</span>`;
+            }
+            infoHtml += `<span>🟢 绿波池: ${greenPool.length} 个号码</span>`;
+            infoHtml += `</div>`;
+
+            resultArea.innerHTML = html + infoHtml;
+
+            // 绑定复制按钮
+            const copyBtn = document.getElementById('copyAllBtn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', () => copyAllTickets(tickets, copyBtn));
+            }
+        }
+
+        // ---------- 复制全部 ----------
+        function copyAllTickets(tickets, btn) {
+            const lines = tickets.map((t, i) => {
+                const reds = t.reds.map(n => n.toString().padStart(2, '0')).join(' ');
+                const blue = t.blue.toString().padStart(2, '0');
+                return `第${i + 1}组：${reds} + ${blue}`;
+            });
+            const text = lines.join('\n');
+
+            const done = () => {
+                if (!btn) return;
+                const original = btn.innerHTML;
+                btn.innerHTML = '<span>✅</span> 已复制';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.innerHTML = original;
+                    btn.classList.remove('copied');
+                }, 1600);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+            } else {
+                fallbackCopy(text, done);
+            }
+        }
+
+        function fallbackCopy(text, done) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); }
+            catch (e) { alert('复制失败，请手动选择文本'); }
+            document.body.removeChild(ta);
+        }
+
+        // ---------- 清空 ----------
+        function clearResults() {
+            resultArea.innerHTML = `<div class="empty-placeholder">🎯 点击 “生成机选号码” 开始</div>`;
+        }
+
+        // ---------- 事件绑定 ----------
+        increaseBtn.addEventListener('click', () => {
+            if (groupCount < MAX_GROUP) {
+                groupCount++;
+                groupCountDisplay.textContent = groupCount;
+            } else {
+                alert(`最多生成 ${MAX_GROUP} 组`);
+            }
+        });
+
+        decreaseBtn.addEventListener('click', () => {
+            if (groupCount > 1) {
+                groupCount--;
+                groupCountDisplay.textContent = groupCount;
+            }
+        });
+
+        generateBtn.addEventListener('click', generateTickets);
+        resetAllBtn.addEventListener('click', clearResults);
+
+        resetRedPoolBtn.addEventListener('click', () => {
+            redPoolInput.value = '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33';
+            updateRedPoolHint();
+        });
+
+        resetGreenPoolBtn.addEventListener('click', () => {
+            greenPoolInput.value = '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16';
+            updateGreenPoolHint();
+        });
+
+        redPoolInput.addEventListener('input', updateRedPoolHint);
+        greenPoolInput.addEventListener('input', updateGreenPoolHint);
+
+        // 回车生成
+        redPoolInput.addEventListener('keydown', e => { if (e.key === 'Enter') generateTickets(); });
+        greenPoolInput.addEventListener('keydown', e => { if (e.key === 'Enter') generateTickets(); });
+
+        // ---------- 初始化 ----------
+        groupCountDisplay.textContent = groupCount;
+        updateRedPoolHint();
+        updateGreenPoolHint();
+    })();
+</script>
+</body>
+</html>

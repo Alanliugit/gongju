@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>人声/按键音计算器 · 优先级 · 历史 · 汇率</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+  html, body { height: 100%; }
+  body {
+    background: linear-gradient(145deg, #1e2b3a 0%, #0f1a24 100%);
+    min-height: 100dvh;
+    display: flex; justify-content: center; align-items: center;
+    margin: 0;
+    padding: clamp(8px, 2vw, 20px);
+  }
+
+  /* iPhone 刘海安全区 */
+  @supports (padding: max(0px)) {
+    body {
+      padding-left:  max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+      padding-top:   max(8px, env(safe-area-inset-top));
+      padding-bottom:max(8px, env(safe-area-inset-bottom));
+    }
+  }
+
+  .calculator {
+    background: #1f2e3c;
+    border-radius: clamp(28px, 7vw, 46px);
+    padding: clamp(14px, 4vw, 28px) clamp(12px, 3.5vw, 22px) clamp(18px, 4.5vw, 30px);
+    box-shadow: 0 20px 30px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.08);
+    width: 100%;
+    max-width: clamp(360px, 92vw, 520px);
+    border: 1px solid #3e5364;
+  }
+
+  /* ===== 顶部统一工具栏 ===== */
+  .top-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: clamp(6px, 2vw, 12px);
+    margin-bottom: 14px;
+  }
+
+  .mode-tabs,
+  .sound-modes {
+    display: flex;
+    gap: 3px;
+    background: #101b24;
+    padding: 3px;
+    border-radius: 30px;
+    border: 1px solid #3b4d5c;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .mode-tab,
+  .sound-mode-btn {
+    border: none;
+    border-radius: 24px;
+    background: transparent;
+    color: #8fa9bd;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    padding: clamp(6px, 1.8vw, 9px) clamp(10px, 3vw, 16px);
+    font-size: clamp(0.68rem, 2.4vw, 0.82rem);
+  }
+
+  .mode-tab.active {
+    background: #3f7eb6;
+    color: #fff;
+    box-shadow: 0 3px 0 #1e405e;
+  }
+
+  .sound-mode-btn.active {
+    background: #6a4f9f;
+    color: #fff;
+    box-shadow: 0 3px 0 #3d2a66;
+  }
+
+  .sound-mode-btn:active { transform: translateY(1px); box-shadow: 0 2px 0 #3d2a66; }
+
+  .screen {
+    background: #0a1219;
+    border-radius: clamp(20px, 5vw, 30px);
+    padding: clamp(12px, 3.5vw, 20px) clamp(14px, 4vw, 22px) clamp(10px, 3vw, 16px);
+    margin-bottom: 14px;
+    box-shadow: inset 0 8px 12px rgba(0,0,0,0.7), 0 2px 0 #3f5567;
+    border-bottom: 2px solid #2d4150;
+  }
+
+  .clock-display {
+    font-size: clamp(0.9rem, 3vw, 1.1rem);
+    color: #6fdc9b; text-align: center;
+    font-family: 'Courier New', monospace; letter-spacing: 2px;
+    min-height: 28px; text-shadow: 0 0 8px rgba(80,220,140,0.5);
+    line-height: 1.4; padding: 2px 0;
+  }
+
+  .screen-expression {
+    font-size: clamp(0.9rem, 3vw, 1.15rem);
+    color: #7f9bb0; min-height: 26px; text-align: right;
+    letter-spacing: 1px; word-break: break-all;
+  }
+
+  .screen-result {
+    font-size: clamp(2rem, 9vw, 3.2rem);
+    font-weight: 700; color: #ecf9ff; text-align: right;
+    line-height: 1.2; min-height: clamp(48px, 12vw, 68px);
+    word-break: break-all;
+    text-shadow: 0 0 12px rgba(120,200,255,0.5);
+  }
+
+  .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(7px, 2.2vw, 14px); }
+
+  .btn {
+    background: #273b4a; border: none;
+    border-radius: clamp(40px, 12vw, 64px);
+    padding: clamp(12px, 3.6vw, 20px) clamp(4px, 2vw, 10px);
+    font-size: clamp(1.15rem, 4.6vw, 1.6rem);
+    font-weight: 600; color: #eef7ff; cursor: pointer;
+    box-shadow: 0 8px 0 #0d151d, 0 5px 15px rgba(0,0,0,0.5);
+    transition: all 0.05s ease; border-bottom: 2px solid #3a5264;
+    display: flex; justify-content: center; align-items: center;
+    position: relative; min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #0d151d, 0 5px 15px rgba(0,0,0,0.5); }
+  .btn.operator { background: #2f4863; color: #b8e2ff; font-size: clamp(1.3rem, 5vw, 1.8rem); }
+  .btn.equal { background: #3f7eb6; box-shadow: 0 8px 0 #1e405e; }
+  .btn.clear, .btn.backspace { background: #3a2f3f; color: #ffb7b7; font-size: clamp(1.05rem, 4vw, 1.5rem); }
+
+  .btn[data-action="number"].sound-highlight {
+    background: #3b6d8f;
+    border-bottom-color: #4f9fff;
+    box-shadow: 0 8px 0 #1a3a4f, 0 5px 15px rgba(79,159,255,0.35);
+  }
+  .btn[data-action="number"].sound-highlight::after {
+    content: '';
+    position: absolute; bottom: 5px;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: #7bf0ff; box-shadow: 0 0 8px #7bf0ff;
+  }
+  .btn[data-action="number"].sound-highlight:active::after {
+    background: #ffffff; box-shadow: 0 0 12px #ffffff;
+  }
+
+  .history-section {
+    margin-top: 16px;
+    background: #101b24;
+    border-radius: 20px;
+    border: 1px solid #3b4d5c;
+    overflow: hidden;
+  }
+  .history-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px;
+    background: #1a2a38;
+    border-bottom: 1px solid #3b4d5c;
+    gap: 8px; flex-wrap: wrap;
+  }
+  .history-header .title { color: #a8c4da; font-size: 0.8rem; font-weight: 600; }
+  .history-header .count { color: #6d8ba0; font-size: 0.7rem; margin-left: auto; }
+  .history-clear {
+    background: transparent; border: 1px solid #4a5f70; border-radius: 20px;
+    color: #c88a8a; font-size: 0.7rem; padding: 3px 10px; cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .history-list {
+    max-height: clamp(140px, 28vh, 240px);
+    overflow-y: auto;
+    padding: 6px 8px;
+  }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: #3b4d5c; border-radius: 2px; }
+  .history-empty {
+    text-align: center; color: #5d7b8f; font-size: 0.72rem;
+    padding: 18px 0;
+  }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: clamp(7px, 2vw, 10px) clamp(9px, 2.5vw, 13px);
+    margin-bottom: 5px;
+    background: #0d171f;
+    border-radius: 12px;
+    border: 1px solid #2d4150;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .history-item:last-child { margin-bottom: 0; }
+  .history-item:hover { background: #16252f; border-color: #4f677a; }
+  .history-item .expr {
+    flex: 1; color: #8fa9bd; font-size: 0.72rem;
+    font-family: 'Courier New', monospace;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-right: 8px;
+  }
+  .history-item .res {
+    color: #6fdc9b; font-size: 0.85rem; font-weight: 600;
+    font-family: 'Courier New', monospace;
+    white-space: nowrap; flex-shrink: 0;
+  }
+
+  /* ===== 汇率面板 ===== */
+  .currency-panel { display: none; flex-direction: column; gap: 12px; }
+  .currency-panel.show { display: flex; }
+  .rate-date {
+    text-align: center; color: #7fa3c2; font-size: 0.75rem;
+    padding: 6px 0; border-bottom: 1px dashed #3b4d5c; margin-bottom: 4px;
+  }
+  .rate-date strong { color: #5fbf8a; }
+  .rate-date .loading { color: #d99a5e; }
+
+  .base-input-row {
+    display: flex; align-items: center; flex-wrap: wrap;
+    gap: clamp(7px, 2vw, 10px);
+    background: #1a2f3f;
+    padding: clamp(8px, 2.5vw, 14px);
+    border-radius: 20px;
+    border: 1px solid #4f9fff;
+    overflow: hidden;
+  }
+  .base-select {
+    flex: 1 1 auto; min-width: 0;
+    padding: 10px 8px; border-radius: 12px;
+    border: 1px solid #4f677a; background: #0a1219;
+    color: #dbe9f5; font-size: clamp(0.78rem, 2.6vw, 0.9rem);
+    font-weight: 600; outline: none; cursor: pointer;
+  }
+  .base-select:focus { border-color: #4f9fff; }
+  .base-input {
+    flex: 1 1 120px; min-width: 0;
+    padding: 10px 14px; border-radius: 12px;
+    border: 1px solid #4f677a; background: #0a1219; color: #dbe9f5;
+    font-size: clamp(1rem, 3.6vw, 1.2rem);
+    text-align: right; font-weight: 600; outline: none; box-sizing: border-box;
+  }
+  .base-input:focus { border-color: #4f9fff; box-shadow: 0 0 0 2px rgba(79,159,255,0.25); }
+
+  .currency-row {
+    display: flex; align-items: center; flex-wrap: wrap;
+    gap: clamp(7px, 2vw, 10px);
+    background: #101b24;
+    padding: clamp(9px, 2.5vw, 14px) clamp(10px, 3vw, 16px);
+    border-radius: 20px;
+    border: 1px solid #3b4d5c;
+    overflow: hidden;
+  }
+  .currency-flag { font-size: 1.6rem; width: 36px; flex-shrink: 0; text-align: center; opacity: 0.85; }
+  .currency-info { flex: 1 1 100px; min-width: 0; overflow: hidden; }
+  .currency-info .name {
+    color: #a8c4da; font-size: clamp(0.8rem, 2.8vw, 0.9rem); font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .currency-info .rate {
+    color: #7c9ab0; font-size: 0.7rem; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .currency-amount {
+    width: clamp(88px, 28vw, 130px);
+    flex-shrink: 0; padding: 8px 8px; border-radius: 12px; border: 1px solid #3f5666;
+    background: #0a1219; color: #7dd3a0; font-size: clamp(0.85rem, 3vw, 1rem);
+    text-align: right; font-weight: 600; outline: none; cursor: pointer;
+    font-family: 'Courier New', monospace; box-sizing: border-box;
+  }
+  .currency-amount:focus { border-color: #4f9fff; box-shadow: 0 0 0 2px rgba(79,159,255,0.25); }
+
+  .currency-note { font-size: 0.68rem; color: #6d8ba0; text-align: center; margin-top: 4px; }
+  .voice-status { font-size: 0.68rem; color: #5d7b8f; text-align: center; margin-top: 5px; }
+
+  /* ===== 触摸设备：禁用 hover 干扰 ===== */
+  @media (hover: none) {
+    .history-item:hover { background: #0d171f; border-color: #2d4150; }
+    .history-clear:hover { background: transparent; }
+  }
+
+  /* ===== 极窄屏（<360px） ===== */
+  @media (max-width: 360px) {
+    .top-toolbar { flex-direction: column; align-items: stretch; }
+    .mode-tabs, .sound-modes { width: 100%; }
+    .currency-flag { font-size: 1.3rem; width: 28px; }
+  }
+
+  /* ===== 横屏手机（高度受限） ===== */
+  @media (max-height: 480px) and (orientation: landscape) {
+    body { align-items: flex-start; padding: 6px; }
+    .calculator { max-width: 560px; padding: 12px 16px 16px; }
+    .screen { padding: 8px 16px; margin-bottom: 8px; }
+    .screen-result { font-size: 1.8rem; min-height: 38px; }
+    .clock-display { display: none; }
+    .btn { padding: 9px 6px; font-size: 1.1rem; }
+    .history-list { max-height: 100px; }
+    .buttons { gap: 6px; }
+  }
+
+  /* ===== 平板/大屏 ===== */
+  @media (min-width: 768px) {
+    .calculator { max-width: 520px; }
+    .btn { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="calculator">
+
+  <!-- ===== 顶部统一工具栏 ===== -->
+  <div class="top-toolbar">
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="calc">🧮 计算器</button>
+      <button class="mode-tab" data-mode="currency">💱 汇率</button>
+    </div>
+    <div class="sound-modes">
+      <button class="sound-mode-btn active" id="modeVoiceBtn">👩 人声</button>
+      <button class="sound-mode-btn" id="modeSoundBtn">🎹 按键音</button>
+    </div>
+  </div>
+
+  <div id="calcMode">
+    <div class="screen">
+      <div class="clock-display" id="clockDisplay"></div>
+      <div class="screen-expression" id="expression"></div>
+      <div class="screen-result" id="result">0</div>
+    </div>
+
+    <div class="buttons">
+      <button class="btn clear" data-action="clear">AC</button>
+      <button class="btn backspace" data-action="backspace">⌫</button>
+      <button class="btn operator" data-action="operator" data-value="%">%</button>
+      <button class="btn operator" data-action="operator" data-value="÷">÷</button>
+
+      <button class="btn" data-action="number" data-value="7">7</button>
+      <button class="btn" data-action="number" data-value="8">8</button>
+      <button class="btn" data-action="number" data-value="9">9</button>
+      <button class="btn operator" data-action="operator" data-value="×">×</button>
+
+      <button class="btn" data-action="number" data-value="4">4</button>
+      <button class="btn" data-action="number" data-value="5">5</button>
+      <button class="btn" data-action="number" data-value="6">6</button>
+      <button class="btn operator" data-action="operator" data-value="−">−</button>
+
+      <button class="btn" data-action="number" data-value="1">1</button>
+      <button class="btn" data-action="number" data-value="2">2</button>
+      <button class="btn" data-action="number" data-value="3">3</button>
+      <button class="btn operator" data-action="operator" data-value="+">+</button>
+
+      <button class="btn" data-action="number" data-value="0" style="grid-column: span 2;">0</button>
+      <button class="btn" data-action="number" data-value=".">.</button>
+      <button class="btn equal" data-action="equal">=</button>
+    </div>
+
+    <div class="history-section">
+      <div class="history-header">
+        <span class="title">📜 历史记录</span>
+        <span class="count" id="historyCount">0/20</span>
+        <button class="history-clear" id="historyClear">清空</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">暂无计算记录</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="currencyMode" class="currency-panel">
+    <div class="rate-date" id="rateDate">📅 正在获取最新汇率...</div>
+
+    <div class="base-input-row">
+      <select class="base-select" id="baseCurrency">
+        <option value="CNY">🇨🇳 CNY 人民币</option>
+        <option value="USD">🇺🇸 USD 美元</option>
+        <option value="EUR">🇪🇺 EUR 欧元</option>
+        <option value="PHP">🇵🇭 PHP 菲律宾披索</option>
+        <option value="VND">🇻🇳 VND 越南盾</option>
+        <option value="HKD">🇭🇰 HKD 港币</option>
+      </select>
+      <input type="number" class="base-input" id="baseInput" placeholder="输入金额" value="100" min="0" step="0.01">
+    </div>
+
+    <div id="currencyList"></div>
+    <div class="currency-note">💡 数据来源：open.er-api.com · 每日更新 · 点击金额可复制</div>
+  </div>
+
+  <div id="voiceStatus" class="voice-status"></div>
+</div>
+
+<script>
+(function() {
+  // ========== 声音模式 ==========
+  let soundMode = 'voice';
+
+  const modeVoiceBtn = document.getElementById('modeVoiceBtn');
+  const modeSoundBtn = document.getElementById('modeSoundBtn');
+  const voiceStatus = document.getElementById('voiceStatus');
+
+  // ========== 语音模块（人声） ==========
+  const synth = window.speechSynthesis;
+  let voices = [];
+  let voiceSupported = false;
+  let selectedVoice = null;
+
+  const FEMALE_KEYS = [
+    'xiaoxiao','xiaoyi','xiaomo','xiaoxuan','xiaomeng','xiaorui','xiaohan',
+    'huihui','yaoyao','female','woman','女','girl','samantha','victoria',
+    'karen','moira','tessa','zira','susan','fiona','catherine','amelie','joana','lucia','paulina'
+  ];
+
+  function scoreVoice(voice, keys) {
+    const name = (voice.name || '').toLowerCase();
+    let score = 0;
+    for (let i = 0; i < keys.length; i++) if (name.includes(keys[i])) score += (keys.length - i) * 10;
+    return score;
+  }
+
+  function pickFemaleVoice() {
+    if (!voices.length) return null;
+    const zhPool = voices.filter(v => v.lang && (v.lang.startsWith('zh') || v.lang.includes('cmn') || v.lang.includes('yue')));
+    const pool = zhPool.length > 0 ? zhPool : voices;
+    let best = null, bestScore = 0;
+    pool.forEach(v => { const s = scoreVoice(v, FEMALE_KEYS); if (s > bestScore) { bestScore = s; best = v; } });
+    if (bestScore > 0) return best;
+    let best2 = null, bestScore2 = 0;
+    voices.forEach(v => { const s = scoreVoice(v, FEMALE_KEYS); if (s > bestScore2) { bestScore2 = s; best2 = v; } });
+    if (bestScore2 > 0) return best2;
+    return null;
+  }
+
+  function refreshVoiceSelection() {
+    selectedVoice = pickFemaleVoice();
+    if (selectedVoice) voiceStatus.textContent = `🔊 人声 · ${selectedVoice.name}`;
+    else voiceStatus.textContent = '🔊 人声 · 默认女声（高音调）';
+  }
+
+  function loadVoices() {
+    if (!synth) return;
+    voices = synth.getVoices();
+    voiceSupported = voices.length > 0;
+    if (voiceSupported) refreshVoiceSelection();
+  }
+
+  if (synth) {
+    synth.onvoiceschanged = loadVoices;
+    loadVoices();
+    setTimeout(loadVoices, 300);
+    setTimeout(loadVoices, 1000);
+  }
+
+  function speak(text) {
+    if (!synth) return;
+    if (!voiceSupported) {
+      voices = synth.getVoices(); voiceSupported = voices.length > 0;
+      if (!voiceSupported) return;
+      refreshVoiceSelection();
+    }
+    try { synth.cancel(); } catch (e) {}
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.volume = 1;
+    u.pitch = 1.7;
+    u.rate  = 1.2;
+    if (selectedVoice) u.voice = selectedVoice;
+    synth.speak(u);
+  }
+
+  function speakNumber(value) {
+    if (value === '.' || value === 'Error' || value === '' || value == null) return;
+    let text = String(value);
+    if (text.startsWith('-')) text = '负' + text.slice(1);
+    speak(text);
+  }
+
+  // ========== 音乐引擎（按键音） ==========
+  let audioCtx = null;
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  const NOTE_FREQS = {
+    '0': 261.63, '1': 293.66, '2': 329.63, '3': 349.23, '4': 392.00,
+    '5': 440.00, '6': 493.88, '7': 523.25, '8': 587.33, '9': 659.25
+  };
+
+  function playNote(freq, duration = 0.18, vol = 0.18) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function playClickSound(freq = 500, duration = 0.05, vol = 0.1) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  function updateNumberKeyHighlight() {
+    const numberBtns = document.querySelectorAll('.btn[data-action="number"]');
+    numberBtns.forEach(btn => {
+      btn.classList.toggle('sound-highlight', soundMode === 'sound');
+    });
+  }
+
+  function setSoundMode(mode) {
+    soundMode = mode;
+    if (mode === 'voice') {
+      modeVoiceBtn.classList.add('active');
+      modeSoundBtn.classList.remove('active');
+      voiceStatus.textContent = selectedVoice ? `🔊 人声 · ${selectedVoice.name}` : '🔊 人声 · 默认女声';
+      updateNumberKeyHighlight();
+    } else {
+      modeSoundBtn.classList.add('active');
+      modeVoiceBtn.classList.remove('active');
+      voiceStatus.textContent = '🎹 按键音 · 数字键演奏（0-9 对应 Do-Si）';
+      updateNumberKeyHighlight();
+      playNote(523.25, 0.15, 0.18);
+    }
+  }
+
+  modeVoiceBtn.addEventListener('click', () => setSoundMode('voice'));
+  modeSoundBtn.addEventListener('click', () => setSoundMode('sound'));
+
+  // ========== 历史记录 ==========
+  const HISTORY_KEY = 'calculator_history_v2';
+  const HISTORY_MAX = 20;
+  let history = [];
+
+  const historyListEl = document.getElementById('historyList');
+  const historyCountEl = document.getElementById('historyCount');
+  const historyClearBtn = document.getElementById('historyClear');
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) history = arr.slice(0, HISTORY_MAX);
+      }
+    } catch (e) { history = []; }
+    renderHistory();
+  }
+
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function addHistory(expression, result) {
+    if (history.length > 0 && history[0].expression === expression && history[0].result === result) return;
+    history.unshift({
+      expression: expression,
+      result: result,
+      time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    });
+    if (history.length > HISTORY_MAX) history = history.slice(0, HISTORY_MAX);
+    saveHistory();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyCountEl.textContent = `${history.length}/${HISTORY_MAX}`;
+    if (history.length === 0) {
+      historyListEl.innerHTML = '<div class="history-empty">暂无计算记录</div>';
+      return;
+    }
+    historyListEl.innerHTML = history.map((item, idx) => `
+      <div class="history-item" data-index="${idx}" title="点击载入结果">
+        <span class="expr">${escapeHtml(item.expression)}</span>
+        <span class="res">${escapeHtml(item.result)}</span>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  historyClearBtn.addEventListener('click', () => {
+    if (history.length === 0) return;
+    if (confirm('确定清空全部历史记录吗？')) {
+      history = [];
+      saveHistory();
+      renderHistory();
+    }
+  });
+
+  // ========== 计算器状态 ==========
+  let tokens = [];
+  let currentInput = '0';
+  let waitingForSecond = false;
+  let justCalculated = false;
+  let hasUserInteracted = false;
+  let lastExpression = '';
+
+  const expressionEl = document.getElementById('expression');
+  const resultEl = document.getElementById('result');
+  const clockDisplay = document.getElementById('clockDisplay');
+
+  function updateClock() {
+    if (hasUserInteracted) { clockDisplay.innerHTML = ''; return; }
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const beijing = new Date(utc + 8 * 3600000);
+    const timeStr = `北京时间 ${String(beijing.getHours()).padStart(2,'0')}:${String(beijing.getMinutes()).padStart(2,'0')}:${String(beijing.getSeconds()).padStart(2,'0')}`;
+    const companyStr = '海口益商汇电子商务有限公司';
+    clockDisplay.innerHTML = `
+      <div>${timeStr}</div>
+      <div style="font-size:0.78rem;opacity:0.8;margin-top:2px;letter-spacing:1px;">${companyStr}</div>
+    `;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function markInteracted() { if (!hasUserInteracted) { hasUserInteracted = true; clockDisplay.innerHTML = ''; } }
+
+  const OPERATOR_SPEECH = { '+': '加', '-': '减', '*': '乘', '/': '除以', '%': '百分号' };
+  const OPERATOR_SYMBOL = { '+': '+', '-': '−', '*': '×', '/': '÷', '%': '%' };
+
+  function updateExpressionDisplay() {
+    let parts = [];
+    tokens.forEach(t => {
+      if (t.type === 'num') parts.push(t.value);
+      else if (t.type === 'op') parts.push(OPERATOR_SYMBOL[t.value] || t.value);
+    });
+    if (!waitingForSecond && !justCalculated) {
+      parts.push(currentInput);
+    }
+    expressionEl.textContent = parts.join(' ');
+  }
+
+  function updateDisplay() {
+    resultEl.textContent = currentInput;
+    updateExpressionDisplay();
+  }
+
+  function resetAll() {
+    tokens = [];
+    currentInput = '0';
+    waitingForSecond = false;
+    justCalculated = false;
+    lastExpression = '';
+    updateDisplay();
+    hasUserInteracted = false;
+    updateClock();
+  }
+
+  function inputNumber(value) {
+    markInteracted();
+
+    if (soundMode === 'voice') {
+      if (value === '.') speak('点');
+      else speak(value);
+    } else {
+      if (value === '.') playNote(880, 0.12, 0.15);
+      else {
+        const freq = NOTE_FREQS[value];
+        if (freq) playNote(freq, 0.18, 0.18);
+      }
+    }
+
+    if (justCalculated) {
+      tokens = [];
+      currentInput = '0';
+      justCalculated = false;
+      waitingForSecond = false;
+      lastExpression = '';
+    }
+
+    if (waitingForSecond) {
+      currentInput = value;
+      waitingForSecond = false;
+    } else {
+      if (currentInput === '0' && value !== '.') {
+        currentInput = value;
+      } else {
+        if (value === '.' && currentInput.includes('.')) return;
+        currentInput += value;
+      }
+    }
+    updateDisplay();
+  }
+
+  function inputOperator(op) {
+    markInteracted();
+    const inputValue = parseFloat(currentInput);
+    if (isNaN(inputValue)) return;
+
+    if (soundMode === 'voice') {
+      speak(OPERATOR_SPEECH[op] || op);
+    } else {
+      playClickSound(600, 0.06, 0.1);
+    }
+
+    if (justCalculated) {
+      tokens = [{ type: 'num', value: inputValue }];
+      tokens.push({ type: 'op', value: op });
+      waitingForSecond = true;
+      justCalculated = false;
+      lastExpression = '';
+      updateDisplay();
+      return;
+    }
+
+    if (waitingForSecond) {
+      if (tokens.length > 0 && tokens[tokens.length - 1].type === 'op') {
+        tokens[tokens.length - 1].value = op;
+      }
+      updateDisplay();
+      return;
+    }
+
+    tokens.push({ type: 'num', value: inputValue });
+    tokens.push({ type: 'op', value: op });
+    waitingForSecond = true;
+    currentInput = '0';
+    updateDisplay();
+  }
+
+  function inputEqual() {
+    markInteracted();
+
+    if (soundMode === 'voice') {
+      speak('等于');
+    } else {
+      playClickSound(800, 0.08, 0.12);
+    }
+
+    const inputValue = parseFloat(currentInput);
+    const isError = (currentInput === 'Error' || currentInput === '' || isNaN(inputValue));
+
+    if (isError) {
+      if (soundMode === 'voice') {
+        setTimeout(() => speak('错误'), 300);
+      }
+      return;
+    }
+
+    let fullTokens = tokens.slice();
+    if (!waitingForSecond) {
+      fullTokens.push({ type: 'num', value: inputValue });
+    } else {
+      if (fullTokens.length > 0 && fullTokens[fullTokens.length - 1].type === 'op') {
+        fullTokens.pop();
+      }
+    }
+
+    if (fullTokens.length === 0) {
+      if (soundMode === 'voice') {
+        setTimeout(() => speakNumber(currentInput), 300);
+      } else {
+        setTimeout(() => {
+          playNote(523.25, 0.15, 0.12);
+          setTimeout(() => playNote(659.25, 0.15, 0.12), 100);
+          setTimeout(() => playNote(783.99, 0.2, 0.12), 200);
+        }, 100);
+      }
+      justCalculated = true;
+      return;
+    }
+
+    const exprStr = fullTokens.map(t => t.type === 'num' ? t.value : OPERATOR_SYMBOL[t.value]).join(' ');
+    const result = evaluateTokens(fullTokens);
+
+    if (result === null) {
+      currentInput = 'Error';
+      if (soundMode === 'voice') setTimeout(() => speak('错误'), 300);
+      tokens = [];
+      waitingForSecond = false;
+      justCalculated = true;
+      updateDisplay();
+      return;
+    }
+
+    currentInput = String(result);
+    lastExpression = exprStr;
+    addHistory(exprStr, currentInput);
+
+    if (soundMode === 'voice') {
+      setTimeout(() => speakNumber(currentInput), 350);
+    } else {
+      setTimeout(() => {
+        playNote(523.25, 0.15, 0.12);
+        setTimeout(() => playNote(659.25, 0.15, 0.12), 100);
+        setTimeout(() => playNote(783.99, 0.2, 0.12), 200);
+      }, 100);
+    }
+
+    tokens = [];
+    waitingForSecond = false;
+    justCalculated = true;
+    updateDisplay();
+  }
+
+  function evaluateTokens(tokenArray) {
+    if (!tokenArray.length) return null;
+    let nums = [], ops = [];
+    for (let i = 0; i < tokenArray.length; i++) {
+      const t = tokenArray[i];
+      if (t.type === 'num') nums.push(t.value);
+      else if (t.type === 'op') ops.push(t.value);
+    }
+    if (nums.length === 0) return null;
+    if (nums.length === 1) return nums[0];
+    if (ops.length !== nums.length - 1) return null;
+
+    let resultNums = [nums[0]];
+    let resultOps = [];
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i], right = nums[i + 1];
+      if (op === '*' || op === '/' || op === '%') {
+        const left = resultNums.pop();
+        const r = applyOp(left, right, op);
+        if (r === null) return null;
+        resultNums.push(r);
+      } else {
+        resultNums.push(right);
+        resultOps.push(op);
+      }
+    }
+    let final = resultNums[0];
+    for (let i = 0; i < resultOps.length; i++) {
+      const r = applyOp(final, resultNums[i + 1], resultOps[i]);
+      if (r === null) return null;
+      final = r;
+    }
+    return final;
+  }
+
+  function applyOp(a, b, op) {
+    switch (op) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b !== 0 ? a / b : null;
+      case '%': return a % b;
+      default: return null;
+    }
+  }
+
+  function backspace() {
+    markInteracted();
+    if (soundMode === 'voice') {
+      speak('删除');
+    } else {
+      playClickSound(380, 0.05, 0.1);
+    }
+
+    if (justCalculated) {
+      tokens = [];
+      currentInput = '0';
+      justCalculated = false;
+      waitingForSecond = false;
+      lastExpression = '';
+      updateDisplay();
+      return;
+    }
+    if (waitingForSecond) {
+      if (tokens.length > 0 && tokens[tokens.length - 1].type === 'op') {
+        tokens.pop();
+        if (tokens.length > 0 && tokens[tokens.length - 1].type === 'num') {
+          const lastNum = tokens.pop();
+          currentInput = String(lastNum.value);
+        }
+        waitingForSecond = false;
+        updateDisplay();
+      }
+      return;
+    }
+    if (currentInput.length > 1) currentInput = currentInput.slice(0, -1);
+    else currentInput = '0';
+    updateDisplay();
+  }
+
+  historyListEl.addEventListener('click', (e) => {
+    const item = e.target.closest('.history-item');
+    if (!item) return;
+    const idx = parseInt(item.dataset.index);
+    const record = history[idx];
+    if (!record) return;
+
+    currentInput = record.result.replace(/,/g, '');
+    if (isNaN(parseFloat(currentInput))) return;
+    tokens = [];
+    waitingForSecond = false;
+    justCalculated = true;
+    lastExpression = record.expression;
+    hasUserInteracted = true;
+    clockDisplay.innerHTML = '';
+    updateDisplay();
+    if (soundMode === 'voice') speak('已载入');
+    else playNote(880, 0.15, 0.12);
+  });
+
+  // ========== 汇率 ==========
+  const FALLBACK_RATES = {
+    CNY: 1,
+    USD: 1 / 6.7052,
+    EUR: 1 / 7.2255,
+    PHP: 1 / 0.104,
+    VND: 1 / 0.000254,
+    HKD: 1 / 0.856
+  };
+  const CURRENCY_META = [
+    { code: 'CNY', flag: '🇨🇳', name: '人民币',    decimals: 2 },
+    { code: 'USD', flag: '🇺🇸', name: '美元',      decimals: 4 },
+    { code: 'EUR', flag: '🇪🇺', name: '欧元',      decimals: 4 },
+    { code: 'PHP', flag: '🇵🇭', name: '菲律宾披索', decimals: 2 },
+    { code: 'VND', flag: '🇻🇳', name: '越南盾',    decimals: 0 },
+    { code: 'HKD', flag: '🇭🇰', name: '港币',      decimals: 4 }
+  ];
+
+  let currentRates = { ...FALLBACK_RATES };
+  let rateSource = '备用数据（基于中国银行 2026-12-04 折算价）';
+  let rateUpdateDate = '2026-12-04';
+
+  const currencyList = document.getElementById('currencyList');
+  const baseInput = document.getElementById('baseInput');
+  const baseSelect = document.getElementById('baseCurrency');
+  const rateDateEl = document.getElementById('rateDate');
+
+  let lastFetchTime = 0;
+  const FETCH_MIN_INTERVAL = 60 * 1000;
+
+  async function fetchRates() {
+    const now = Date.now();
+    if (now - lastFetchTime < FETCH_MIN_INTERVAL) {
+      renderCurrency();
+      return;
+    }
+    lastFetchTime = now;
+
+    rateDateEl.innerHTML = '📅 <span class="loading">正在获取最新汇率...</span>';
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const resp = await fetch('https://open.er-api.com/v6/latest/CNY', { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (data.result !== 'success' || !data.rates) throw new Error('API 返回异常');
+      const r = data.rates;
+      CURRENCY_META.forEach(m => {
+        if (m.code === 'CNY') { currentRates.CNY = 1; return; }
+        if (r[m.code]) currentRates[m.code] = r[m.code];
+      });
+      if (data.time_last_update_utc) {
+        const d = new Date(data.time_last_update_utc);
+        rateUpdateDate = d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+      } else {
+        rateUpdateDate = new Date().toLocaleDateString('zh-CN');
+      }
+      rateSource = 'open.er-api.com 自动获取';
+    } catch (err) {
+      console.warn('汇率 API 获取失败，使用备用数据:', err.message);
+      currentRates = { ...FALLBACK_RATES };
+      rateSource = '备用数据（基于中国银行 2026-12-04 折算价）';
+      rateUpdateDate = '2026-12-04';
+    }
+    renderCurrency();
+  }
+
+  function convert(amount, fromCode, toCode) {
+    const fromRate = currentRates[fromCode] || 1;
+    const toRate = currentRates[toCode] || 1;
+    const cnyValue = amount / fromRate;
+    return cnyValue * toRate;
+  }
+
+  function renderCurrency() {
+    rateDateEl.innerHTML = `📅 汇率日期：<strong>${rateUpdateDate}</strong> · ${rateSource}`;
+    const base = baseSelect.value;
+    currencyList.innerHTML = CURRENCY_META
+      .filter(m => m.code !== base)
+      .map(m => {
+        const unit = convert(1, base, m.code);
+        return `
+          <div class="currency-row">
+            <div class="currency-flag">${m.flag}</div>
+            <div class="currency-info">
+              <div class="name">${m.name} (${m.code})</div>
+              <div class="rate">1 ${base} ≈ ${unit.toFixed(m.decimals)} ${m.code}</div>
+            </div>
+            <input type="text" class="currency-amount"
+                   data-code="${m.code}" data-decimals="${m.decimals}"
+                   readonly placeholder="0.00">
+          </div>`;
+      }).join('');
+    updateCurrencyValues();
+  }
+
+  function updateCurrencyValues() {
+    const amount = parseFloat(baseInput.value) || 0;
+    const base = baseSelect.value;
+    document.querySelectorAll('.currency-amount').forEach(inp => {
+      const code = inp.dataset.code;
+      const dec = parseInt(inp.dataset.decimals);
+      const val = convert(amount, base, code);
+      inp.value = val.toLocaleString('zh-CN', {
+        minimumFractionDigits: dec, maximumFractionDigits: dec
+      });
+    });
+  }
+
+  if (baseInput) baseInput.addEventListener('input', updateCurrencyValues);
+  if (baseSelect) baseSelect.addEventListener('change', renderCurrency);
+
+  currencyList.addEventListener('click', (e) => {
+    const inp = e.target.closest('.currency-amount');
+    if (inp && inp.value) {
+      inp.select();
+      try { navigator.clipboard.writeText(inp.value); }
+      catch (err) { document.execCommand('copy'); }
+    }
+  });
+
+  renderCurrency();
+  fetchRates();
+
+  // ========== 模式切换 ==========
+  const calcModeEl = document.getElementById('calcMode');
+  const currencyModeEl = document.getElementById('currencyMode');
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.mode;
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t === tab));
+      if (mode === 'calc') {
+        calcModeEl.style.display = 'block';
+        currencyModeEl.classList.remove('show');
+      } else {
+        calcModeEl.style.display = 'none';
+        currencyModeEl.classList.add('show');
+        fetchRates();
+      }
+    });
+  });
+
+  // ========== 初始化 ==========
+  function init() {
+    loadHistory();
+
+    document.body.addEventListener('click', function initAudio() {
+      getAudioCtx();
+      document.body.removeEventListener('click', initAudio);
+    }, { once: true });
+
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action, value = btn.dataset.value;
+        if (action === 'number') inputNumber(value);
+        else if (action === 'operator') {
+          let op = value;
+          if (op === '×') op = '*'; else if (op === '÷') op = '/'; else if (op === '−') op = '-';
+          inputOperator(op);
+        }
+        else if (action === 'equal') inputEqual();
+        else if (action === 'clear') {
+          resetAll();
+          if (soundMode === 'voice') speak('清零');
+          else playClickSound(300, 0.08, 0.12);
+        }
+        else if (action === 'backspace') backspace();
+      });
+    });
+
+    updateDisplay();
+    updateNumberKeyHighlight();
+    setTimeout(loadVoices, 500);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
