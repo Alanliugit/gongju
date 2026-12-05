@@ -19,16 +19,17 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: clamp(10px, 2.5vw, 20px);
+            padding: 8px;
             margin: 0;
+            overflow-x: hidden;
         }
 
         @supports (padding: max(0px)) {
             body {
-                padding-left:  max(10px, env(safe-area-inset-left));
-                padding-right: max(10px, env(safe-area-inset-right));
-                padding-top:   max(10px, env(safe-area-inset-top));
-                padding-bottom:max(10px, env(safe-area-inset-bottom));
+                padding-left:  max(8px, env(safe-area-inset-left));
+                padding-right: max(8px, env(safe-area-inset-right));
+                padding-top:   max(8px, env(safe-area-inset-top));
+                padding-bottom:max(8px, env(safe-area-inset-bottom));
             }
         }
 
@@ -38,40 +39,39 @@
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border-radius: clamp(24px, 5vw, 40px);
-            padding: clamp(18px, 4vw, 32px) clamp(14px, 3.5vw, 28px);
+            border-radius: clamp(16px, 4vw, 40px);
+            padding: 16px 12px;
             box-shadow: 0 25px 40px -12px rgba(0, 20, 40, 0.35), inset 0 1px 3px rgba(255,255,255,0.6);
             border: 1px solid rgba(255,255,255,0.5);
+            overflow: hidden; 
         }
 
         h1 {
-            font-size: clamp(1.3rem, 4vw, 2rem);
+            font-size: clamp(1.15rem, 4vw, 2rem);
             font-weight: 600;
             color: #0b2b44;
             margin-top: 0;
             margin-bottom: 6px;
             display: flex;
             align-items: center;
-            gap: 8px;
-            letter-spacing: -0.5px;
+            gap: 6px;
             flex-wrap: wrap;
         }
         h1 small {
-            font-size: clamp(0.75rem, 2.4vw, 1rem);
+            font-size: clamp(0.7rem, 2.4vw, 1rem);
             font-weight: 400;
             color: #5e7e9c;
             background: #e1ecf5;
-            padding: 2px 12px;
+            padding: 2px 8px;
             border-radius: 40px;
-            margin-left: 4px;
         }
 
         .subhead {
             color: #3d5d7a;
-            margin-bottom: clamp(16px, 3.5vw, 26px);
-            font-size: clamp(0.8rem, 2.6vw, 0.95rem);
+            margin-bottom: 16px;
+            font-size: clamp(0.75rem, 2.6vw, 0.95rem);
             border-left: 4px solid #2d7fc1;
-            padding: 8px 14px 8px 14px;
+            padding: 8px 10px;
             background: #eef5fb;
             border-radius: 0 10px 10px 0;
             line-height: 1.4;
@@ -82,55 +82,58 @@
         .custom-panel {
             display: flex;
             flex-wrap: wrap;
-            gap: clamp(14px, 3vw, 24px);
+            gap: 12px;
             background: #ffffffd9;
-            padding: clamp(12px, 3vw, 18px) clamp(12px, 3vw, 20px);
-            border-radius: clamp(20px, 4vw, 28px);
-            margin-bottom: clamp(18px, 3.5vw, 28px);
+            padding: 12px;
+            border-radius: clamp(16px, 4vw, 28px);
+            margin-bottom: 16px;
             box-shadow: 0 6px 14px rgba(0, 20, 40, 0.06);
             border: 1px solid #cbdae8;
         }
 
         .pool-section {
-            flex: 1 1 280px;
+            flex: 1 1 100%;
             min-width: 0;
         }
         .pool-section label {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             font-weight: 600;
-            font-size: clamp(0.85rem, 2.8vw, 0.95rem);
+            font-size: clamp(0.8rem, 2.8vw, 0.95rem);
             color: #1b3b56;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
             flex-wrap: wrap;
         }
         .pool-section label .dot {
             display: inline-block;
-            width: 12px;
-            height: 12px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
             flex-shrink: 0;
         }
         .red-dot { background: #d64141; box-shadow: 0 0 0 2px #ffcdcd; }
         .green-dot { background: #2b8c5e; box-shadow: 0 0 0 2px #bbecd8; }
 
+        /* 修复输入框在窄屏下的溢出 */
         .input-row {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             align-items: center;
+            width: 100%;
         }
         .input-row input {
             flex: 1;
+            width: 100%;
             min-width: 0;
-            padding: 10px 14px;
+            padding: 8px 10px;
             border-radius: 40px;
             border: 1.5px solid #b7cfdd;
             background: white;
-            font-size: clamp(0.82rem, 2.6vw, 0.95rem);
+            font-size: 16px; /* 必须 >= 16px 防止 iOS 缩放 */
             transition: 0.15s;
             font-family: 'SF Mono', 'Fira Code', monospace;
-            letter-spacing: 0.5px;
+            text-overflow: ellipsis;
         }
         .input-row input:focus {
             border-color: #2d7fc1;
@@ -141,66 +144,62 @@
             background: #f0f5fa;
             border: 1.5px solid #b7cfdd;
             border-radius: 40px;
-            padding: 10px 14px;
-            font-size: 0.9rem;
+            font-size: 16px;
             font-weight: 500;
             color: #1b3b56;
             cursor: pointer;
-            transition: 0.1s;
-            white-space: nowrap;
-            min-width: 44px;
-            min-height: 44px;
             flex-shrink: 0;
+            height: 38px;
+            width: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .input-row button:hover { background: #dce8f2; border-color: #8fb3cd; }
-        .input-row button:active { transform: scale(0.97); }
 
         .hint {
-            font-size: clamp(0.72rem, 2.2vw, 0.8rem);
+            font-size: clamp(0.7rem, 2.2vw, 0.8rem);
             color: #687e94;
             margin-top: 6px;
-            padding-left: 6px;
+            padding-left: 4px;
             line-height: 1.4;
         }
         .hint.warn { color: #b85c1a; font-weight: 500; }
 
+        /* 操作栏窄屏堆叠优化 */
         .action-bar {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: clamp(10px, 2.5vw, 18px);
-            margin-bottom: 20px;
+            gap: 8px;
+            margin-bottom: 16px;
         }
 
         .count-group {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             background: white;
             border-radius: 50px;
             border: 1.5px solid #c2d6e6;
             overflow: hidden;
+            height: 40px;
         }
         .count-group button {
             background: #f2f8ff;
             border: none;
-            font-size: 1.4rem;
-            font-weight: 500;
-            width: clamp(40px, 10vw, 46px);
-            height: clamp(40px, 10vw, 46px);
+            font-size: 18px;
+            width: 40px;
+            height: 100%;
             cursor: pointer;
             color: #1d4a6e;
-            transition: 0.1s;
             display: flex;
             align-items: center;
             justify-content: center;
-            touch-action: manipulation;
         }
-        .count-group button:hover { background: #d9e8f5; }
-        .count-group button:disabled { opacity: 0.4; cursor: not-allowed; }
         .count-group span {
             font-weight: 600;
-            font-size: 1.2rem;
-            min-width: 50px;
+            font-size: 16px;
+            min-width: 40px;
             text-align: center;
             color: #0b2b44;
         }
@@ -210,255 +209,84 @@
             border: none;
             color: white;
             font-weight: 600;
-            padding: clamp(10px, 2.5vw, 12px) clamp(20px, 5vw, 34px);
+            padding: 0 16px;
             border-radius: 60px;
-            font-size: clamp(0.88rem, 2.8vw, 1rem);
+            font-size: 16px;
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 10px;
-            letter-spacing: 0.3px;
-            box-shadow: 0 8px 16px -6px rgba(11, 43, 68, 0.3);
-            transition: 0.15s;
-            min-height: 44px;
-            touch-action: manipulation;
-        }
-        .generate-btn:hover {
-            background: #153d5a;
-            box-shadow: 0 10px 18px -6px rgba(11, 43, 68, 0.45);
-            transform: translateY(-1px);
-        }
-        .generate-btn:active {
-            transform: translateY(1px);
-            box-shadow: 0 4px 8px -4px #0b2b44;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 6px 12px -4px rgba(11, 43, 68, 0.3);
+            height: 40px;
         }
 
         .reset-btn {
             background: transparent;
             border: 1.5px solid #b7cfdd;
             color: #3b5e7c;
-            padding: 10px clamp(16px, 4vw, 24px);
+            padding: 0 16px;
             border-radius: 40px;
             font-weight: 500;
             cursor: pointer;
-            transition: 0.1s;
-            min-height: 44px;
-            font-size: clamp(0.82rem, 2.6vw, 0.9rem);
-            touch-action: manipulation;
+            height: 40px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .reset-btn:hover { background: #eaf1f8; border-color: #8fb3cd; }
 
-        /* 去重开关 */
         .dedupe-toggle {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             cursor: pointer;
-            font-size: clamp(0.78rem, 2.4vw, 0.88rem);
+            font-size: 14px;
             color: #3b5e7c;
             font-weight: 500;
-            user-select: none;
-            padding: 6px 4px;
+            padding: 4px;
         }
         .dedupe-toggle input {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             accent-color: #0b2b44;
-            cursor: pointer;
-            margin: 0;
         }
 
-        .result-area { margin-top: 24px; }
-
-        .lottery-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+        /* 针对 iPhone SE 等 < 400px 屏幕的特殊重构 */
+        @media (max-width: 400px) {
+            .count-group { flex: 1 1 100%; }
+            .generate-btn { flex: 1 1 100%; }
+            .reset-btn { flex: 1 1 100%; }
+            .dedupe-toggle { width: 100%; justify-content: flex-start; margin-top: 4px; }
         }
 
+        .result-area { margin-top: 16px; width: 100%; overflow-x: auto;}
+        .lottery-grid { display: flex; flex-direction: column; gap: 10px; }
         .ticket {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            background: white;
-            border-radius: clamp(20px, 5vw, 60px);
-            padding: 8px clamp(10px, 2.5vw, 18px) 8px clamp(12px, 3vw, 24px);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+            display: flex; flex-wrap: wrap; align-items: center;
+            background: white; border-radius: 12px;
+            padding: 8px 10px;
             border: 1px solid #dbe7f0;
-            transition: 0.1s;
             gap: 4px;
         }
-        .ticket:hover { border-color: #aac3d8; background: #fcfdff; }
-
-        .ticket-index {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #6e8ca8;
-            width: clamp(32px, 8vw, 44px);
-            flex-shrink: 0;
+        .ticket-index { font-size: 12px; font-weight: 600; color: #6e8ca8; margin-right: 4px; }
+        .red-numbers, .blue-number { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+        .red-ball, .blue-ball {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 30px; height: 30px; border-radius: 50%;
+            color: white; font-weight: 700; font-size: 14px; flex-shrink: 0;
         }
-
-        .red-numbers, .blue-number {
-            display: flex;
-            gap: clamp(4px, 1.2vw, 8px);
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .red-ball {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: clamp(32px, 8vw, 42px);
-            height: clamp(32px, 8vw, 42px);
-            border-radius: 50%;
-            background: #d64141;
-            color: white;
-            font-weight: 700;
-            font-size: clamp(0.9rem, 2.8vw, 1.2rem);
-            box-shadow: 0 2px 6px rgba(214, 65, 65, 0.3);
-            letter-spacing: 0.5px;
-            border: 1px solid #b52e2e;
-        }
-        .red-ball.custom-red {
-            background: #b12b2b;
-            box-shadow: 0 0 0 2px #fcc;
-        }
-        .red-ball.auto-added {
-            background: #e07a4a;
-            border-color: #c25e2e;
-            box-shadow: 0 0 0 2px #ffe0c0;
-        }
-
-        .blue-ball {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: clamp(32px, 8vw, 42px);
-            height: clamp(32px, 8vw, 42px);
-            border-radius: 50%;
-            background: #2b6a9c;
-            color: white;
-            font-weight: 700;
-            font-size: clamp(0.9rem, 2.8vw, 1.2rem);
-            box-shadow: 0 2px 6px rgba(43, 106, 156, 0.3);
-            border: 1px solid #1d4a6e;
-            margin-left: 6px;
-        }
-        .blue-ball.custom-green {
-            background: #2b8c5e;
-            box-shadow: 0 0 0 2px #b7ebd0;
-            border-color: #1a6b44;
-        }
-
-        .separator {
-            margin: 0 8px;
-            font-weight: 300;
-            color: #bbd1e2;
-            font-size: 1.4rem;
-            user-select: none;
-        }
-
-        .empty-placeholder {
-            color: #a1b8cd;
-            padding: 40px 20px;
-            text-align: center;
-            font-style: italic;
-            background: #f7fafd;
-            border-radius: clamp(20px, 5vw, 60px);
-            border: 1px dashed #c7d9e9;
-            font-size: 0.95rem;
-        }
-
-        .footnote {
-            margin-top: 24px;
-            font-size: 0.75rem;
-            color: #6b8aa5;
-            text-align: center;
-            border-top: 1px solid #c7dae9;
-            padding-top: 16px;
-            line-height: 1.5;
-        }
-
-        .badge {
-            background: #e1ecf5;
-            border-radius: 20px;
-            padding: 2px 10px;
-            font-size: 0.7rem;
-            font-weight: 500;
-            color: #2b5577;
-            margin-left: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-
-        /* 结果工具栏（复制 / 去重提示） */
-        .result-toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        .result-toolbar .left-info {
-            font-size: clamp(0.75rem, 2.4vw, 0.85rem);
-            color: #5f7f9a;
-        }
-        .copy-btn {
-            background: #eef5fb;
-            border: 1.5px solid #b7cfdd;
-            color: #1b3b56;
-            padding: 8px 18px;
-            border-radius: 40px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.12s;
-            font-size: clamp(0.78rem, 2.4vw, 0.88rem);
-            min-height: 38px;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            touch-action: manipulation;
-        }
-        .copy-btn:hover { background: #dce8f2; border-color: #8fb3cd; }
-        .copy-btn:active { transform: scale(0.97); }
-        .copy-btn.copied {
-            background: #d4f0e0;
-            border-color: #5fbf8a;
-            color: #1a6b44;
-        }
-
-        /* ===== 窄屏优化 ===== */
-        @media (max-width: 520px) {
-            .action-bar { gap: 8px; }
-            .generate-btn { flex: 1 1 100%; justify-content: center; }
-            .reset-btn { flex: 1 1 auto; text-align: center; }
-            .dedupe-toggle { flex: 1 1 100%; }
-            .ticket { border-radius: 20px; }
-            .separator { margin: 0 4px; font-size: 1.1rem; }
-            .blue-ball { margin-left: 2px; }
-        }
-
-        /* ===== 横屏手机 ===== */
-        @media (max-height: 500px) and (orientation: landscape) {
-            body { align-items: flex-start; }
-            .container { padding: 14px 18px; }
-            .subhead { margin-bottom: 12px; }
-            .custom-panel { margin-bottom: 12px; padding: 10px 14px; }
-            .result-area { margin-top: 12px; }
-            .footnote { margin-top: 12px; padding-top: 10px; }
-        }
-
-        /* ===== 触摸设备禁用 hover ===== */
-        @media (hover: none) {
-            .ticket:hover { border-color: #dbe7f0; background: white; }
-            .input-row button:hover { background: #f0f5fa; border-color: #b7cfdd; }
-            .count-group button:hover { background: #f2f8ff; }
-            .generate-btn:hover { background: #0b2b44; transform: none; box-shadow: 0 8px 16px -6px rgba(11, 43, 68, 0.3); }
-            .reset-btn:hover { background: transparent; border-color: #b7cfdd; }
-            .copy-btn:hover { background: #eef5fb; border-color: #b7cfdd; }
-        }
+        .red-ball { background: #d64141; }
+        .red-ball.custom-red { background: #b12b2b; }
+        .red-ball.auto-added { background: #e07a4a; }
+        .blue-ball { background: #2b6a9c; margin-left: 2px; }
+        .blue-ball.custom-green { background: #2b8c5e; }
+        .separator { margin: 0 2px; color: #bbd1e2; font-size: 14px; }
+        .empty-placeholder { padding: 30px 10px; text-align: center; color: #a1b8cd; border-radius: 16px; border: 1px dashed #c7d9e9; font-size: 14px; }
+        
+        .result-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;}
+        .copy-btn { background: #eef5fb; border: 1.5px solid #b7cfdd; border-radius: 40px; padding: 6px 12px; cursor: pointer; font-size: 13px;}
+        .footnote { margin-top: 16px; font-size: 11px; color: #6b8aa5; text-align: center; border-top: 1px solid #c7dae9; padding-top: 12px; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -471,7 +299,6 @@
         ⚡ 红球 1–33 选6 · 蓝球 1–16 选1 &nbsp;|&nbsp; 红球池不足6个时自动从1–33补齐（橙色标记）
     </div>
 
-    <!-- 自定义波色池 -->
     <div class="custom-panel">
         <div class="pool-section">
             <label>
@@ -482,7 +309,7 @@
                 <input type="text" id="redPoolInput" value="1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33" placeholder="逗号分隔，如 1,2,3...">
                 <button id="resetRedPoolBtn" title="恢复默认 1–33">↺</button>
             </div>
-            <div class="hint" id="redPoolHint">💡 用逗号分隔，号码范围1–33，自动去重。不足6个时系统自动补齐。</div>
+            <div class="hint" id="redPoolHint">💡 用逗号分隔，号码范围1–33，自动去重。</div>
         </div>
         <div class="pool-section">
             <label>
@@ -497,7 +324,6 @@
         </div>
     </div>
 
-    <!-- 操作栏 -->
     <div class="action-bar">
         <div class="count-group">
             <button id="decreaseCount" title="减少一组">–</button>
@@ -514,7 +340,6 @@
         </label>
     </div>
 
-    <!-- 结果显示区 -->
     <div class="result-area" id="resultArea">
         <div class="empty-placeholder">
             🎯 点击 “生成机选号码” 开始
@@ -527,7 +352,6 @@
 
 <script>
     (function() {
-        // ---------- DOM 元素 ----------
         const redPoolInput = document.getElementById('redPoolInput');
         const greenPoolInput = document.getElementById('greenPoolInput');
         const resetRedPoolBtn = document.getElementById('resetRedPoolBtn');
@@ -542,13 +366,11 @@
         const greenPoolHint = document.getElementById('greenPoolHint');
         const dedupeCheckbox = document.getElementById('dedupeCheckbox');
 
-        // ---------- 状态 ----------
         let groupCount = 1;
         const MAX_GROUP = 20;
         const RED_MIN = 1, RED_MAX = 33;
         const GREEN_MIN = 1, GREEN_MAX = 16;
 
-        // ---------- 工具函数 ----------
         function parsePool(inputStr, min, max) {
             const rawTokens = inputStr.split(/[,，\s]+/).filter(t => t.trim() !== '');
             const numbers = new Set();
@@ -595,7 +417,6 @@
             };
         }
 
-        // ---------- 实时更新提示 ----------
         function updateRedPoolHint() {
             const pool = getRedPool();
             if (pool.length >= 6) {
@@ -618,12 +439,10 @@
             }
         }
 
-        // ---------- 去重键 ----------
         function ticketKey(t) {
             return t.reds.join(',') + '|' + t.blue;
         }
 
-        // ---------- 核心生成 ----------
         function generateTickets() {
             const userReds = getRedPool();
             const greenPool = getGreenPool();
@@ -634,12 +453,7 @@
             }
 
             const dedupe = dedupeCheckbox.checked;
-
-            // 理论最大组合数（用于去重上限保护）
-            const totalPossible = (() => {
-                const c33_6 = 1107568; // C(33,6)
-                return c33_6 * greenPool.length;
-            })();
+            const totalPossible = 1107568 * greenPool.length;
 
             if (dedupe && groupCount > totalPossible) {
                 alert(`去重模式最多可生成 ${totalPossible} 组（已超过组合上限）`);
@@ -696,13 +510,12 @@
             renderTickets(tickets, userReds, greenPool, autoCompleted);
         }
 
-        // ---------- 渲染 ----------
         function renderTickets(tickets, userReds, greenPool, autoCompleted) {
             const isRedCustom = userReds.length !== 33 || !userReds.every((v, i) => v === i + 1);
             const isGreenCustom = greenPool.length !== 16 || !greenPool.every((v, i) => v === i + 1);
 
             let html = '<div class="result-toolbar">';
-            html += `<div class="left-info">共 ${tickets.length} 组号码</div>`;
+            html += `<div class="left-info" style="font-size:13px;color:#5f7f9a;">共 ${tickets.length} 组号码</div>`;
             html += `<button class="copy-btn" id="copyAllBtn"><span>📋</span> 复制全部</button>`;
             html += `</div>`;
 
@@ -728,24 +541,22 @@
             });
             html += `</div>`;
 
-            let infoHtml = `<div style="margin-top: 16px; font-size: 0.8rem; color: #5f7f9a; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">`;
-            infoHtml += `<span>🔴 红波池: ${userReds.length} 个号码</span>`;
+            let infoHtml = `<div style="margin-top: 12px; font-size: 12px; color: #5f7f9a; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">`;
+            infoHtml += `<span>🔴 红波池: ${userReds.length} 个</span>`;
             if (autoCompleted) {
-                infoHtml += `<span style="color: #b85c1a;">🟠 自动补齐已启用（每注从1–33随机补足6个）</span>`;
+                infoHtml += `<span style="color: #b85c1a;">🟠 自动补齐已启用</span>`;
             }
-            infoHtml += `<span>🟢 绿波池: ${greenPool.length} 个号码</span>`;
+            infoHtml += `<span>🟢 绿波池: ${greenPool.length} 个</span>`;
             infoHtml += `</div>`;
 
             resultArea.innerHTML = html + infoHtml;
 
-            // 绑定复制按钮
             const copyBtn = document.getElementById('copyAllBtn');
             if (copyBtn) {
                 copyBtn.addEventListener('click', () => copyAllTickets(tickets, copyBtn));
             }
         }
 
-        // ---------- 复制全部 ----------
         function copyAllTickets(tickets, btn) {
             const lines = tickets.map((t, i) => {
                 const reds = t.reds.map(n => n.toString().padStart(2, '0')).join(' ');
@@ -784,12 +595,10 @@
             document.body.removeChild(ta);
         }
 
-        // ---------- 清空 ----------
         function clearResults() {
             resultArea.innerHTML = `<div class="empty-placeholder">🎯 点击 “生成机选号码” 开始</div>`;
         }
 
-        // ---------- 事件绑定 ----------
         increaseBtn.addEventListener('click', () => {
             if (groupCount < MAX_GROUP) {
                 groupCount++;
@@ -822,11 +631,9 @@
         redPoolInput.addEventListener('input', updateRedPoolHint);
         greenPoolInput.addEventListener('input', updateGreenPoolHint);
 
-        // 回车生成
         redPoolInput.addEventListener('keydown', e => { if (e.key === 'Enter') generateTickets(); });
         greenPoolInput.addEventListener('keydown', e => { if (e.key === 'Enter') generateTickets(); });
 
-        // ---------- 初始化 ----------
         groupCountDisplay.textContent = groupCount;
         updateRedPoolHint();
         updateGreenPoolHint();
