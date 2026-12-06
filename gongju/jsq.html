@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>人声/按键音计算器 · 优先级 · 历史 · 汇率</title>
     <style>
-        /* 基础重置 */
         * { 
             box-sizing: border-box; 
             font-family: 'Segoe UI', Roboto, system-ui, sans-serif; 
@@ -16,7 +15,6 @@
         html, body { 
             height: 100%; 
             margin: 0;
-            /* 解决 iOS 滚动异常 */
             -webkit-overflow-scrolling: touch; 
         }
 
@@ -25,13 +23,11 @@
             min-height: 100dvh;
             display: flex; 
             justify-content: center; 
-            /* 修复：改为 flex-start 防止内容过高时顶部被截断 */
             align-items: flex-start; 
             padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
             overflow-x: hidden;
         }
 
-        /* 核心容器防撑破 */
         .calculator {
             background: #1f2e3c;
             border-radius: clamp(20px, 7vw, 46px);
@@ -45,7 +41,6 @@
             margin-bottom: 10px;
         }
 
-        /* ===== 顶部统一工具栏 ===== */
         .top-toolbar {
             display: flex;
             justify-content: space-between;
@@ -69,12 +64,11 @@
             justify-content: center;
         }
 
-        /* 【Bug修复】汇率模式下隐藏声音按钮 */
         body.mode-currency .sound-modes {
             display: none;
         }
         body.mode-currency .mode-tabs {
-            flex: 1 1 100%; /* 汇率下让模式切换占满整行 */
+            flex: 1 1 100%;
         }
 
         .mode-tab,
@@ -232,7 +226,6 @@
             white-space: nowrap; flex-shrink: 0;
         }
 
-        /* ===== 汇率面板 ===== */
         .currency-panel { display: none; flex-direction: column; gap: 12px; }
         .currency-panel.show { display: flex; }
         
@@ -268,7 +261,7 @@
             min-width: 0;
             padding: 10px 14px; border-radius: 12px;
             border: 1px solid #4f677a; background: #0a1219; color: #dbe9f5;
-            font-size: 16px; /* 必须 >= 16px */
+            font-size: 16px;
             text-align: right; font-weight: 600; outline: none; box-sizing: border-box;
         }
         .base-input:focus { border-color: #4f9fff; box-shadow: 0 0 0 2px rgba(79,159,255,0.25); }
@@ -308,18 +301,15 @@
         .currency-note { font-size: 0.68rem; color: #6d8ba0; text-align: center; margin-top: 4px; }
         .voice-status { font-size: 0.68rem; color: #5d7b8f; text-align: center; margin-top: 5px; }
         
-        /* 【Bug修复】汇率模式下隐藏底部的语音状态栏 */
         body.mode-currency .voice-status {
             display: none;
         }
 
-        /* ===== 触摸设备：禁用 hover 干扰 ===== */
         @media (hover: none) {
             .history-item:hover { background: #0d171f; border-color: #2d4150; }
             .history-clear:hover { background: transparent; }
         }
 
-        /* ===== 极窄屏（iPhone SE 适配） ===== */
         @media (max-width: 380px) {
             .top-toolbar { flex-direction: column; align-items: stretch; }
             .mode-tabs, .sound-modes { width: 100%; flex: 1 1 100%; }
@@ -328,7 +318,6 @@
             .currency-amount { flex: 1 1 100%; width: 100%; }
         }
 
-        /* ===== 横屏手机（高度受限） ===== */
         @media (max-height: 480px) and (orientation: landscape) {
             body { align-items: flex-start; padding: 6px; }
             .calculator { max-width: 560px; padding: 12px 16px 16px; margin: 0 auto; }
@@ -340,7 +329,6 @@
             .buttons { gap: 6px; }
         }
 
-        /* ===== 平板/大屏 ===== */
         @media (min-width: 768px) {
             .calculator { max-width: 520px; }
             .btn { font-size: 1.6rem; }
@@ -350,7 +338,6 @@
 <body>
 <div class="calculator">
 
-    <!-- ===== 顶部统一工具栏 ===== -->
     <div class="top-toolbar">
         <div class="mode-tabs">
             <button class="mode-tab active" data-mode="calc">🧮 计算器</button>
@@ -415,7 +402,7 @@
                 <option value="CNY">🇨🇳 CNY 人民币</option>
                 <option value="USD">🇺🇸 USD 美元</option>
                 <option value="EUR">🇪🇺 EUR 欧元</option>
-                <option value="PHP">🇵🇭 PHP 菲律宾披索</option>
+                <option value="PHP">🇵🇭 PHP 披索</option>
                 <option value="VND">🇻🇳 VND 越南盾</option>
                 <option value="HKD">🇭🇰 HKD 港币</option>
             </select>
@@ -443,6 +430,7 @@
     let voices = [];
     let voiceSupported = false;
     let selectedVoice = null;
+    let speechUnlocked = false;
 
     const FEMALE_KEYS = [
         'xiaoxiao','xiaoyi','xiaomo','xiaoxuan','xiaomeng','xiaorui','xiaohan',
@@ -457,23 +445,36 @@
         return score;
     }
 
+    function isChineseVoice(v) {
+        if (!v || !v.lang) return false;
+        const lang = v.lang.toLowerCase();
+        return lang.startsWith('zh') || lang.includes('cmn') || lang.includes('yue') || lang.includes('chinese');
+    }
+
     function pickFemaleVoice() {
         if (!voices.length) return null;
-        const zhPool = voices.filter(v => v.lang && (v.lang.startsWith('zh') || v.lang.includes('cmn') || v.lang.includes('yue')));
-        const pool = zhPool.length > 0 ? zhPool : voices;
-        let best = null, bestScore = 0;
-        pool.forEach(v => { const s = scoreVoice(v, FEMALE_KEYS); if (s > bestScore) { bestScore = s; best = v; } });
-        if (bestScore > 0) return best;
-        let best2 = null, bestScore2 = 0;
-        voices.forEach(v => { const s = scoreVoice(v, FEMALE_KEYS); if (s > bestScore2) { bestScore2 = s; best2 = v; } });
-        if (bestScore2 > 0) return best2;
+
+        const zhPool = voices.filter(isChineseVoice);
+        if (zhPool.length > 0) {
+            let best = null, bestScore = 0;
+            zhPool.forEach(v => {
+                const s = scoreVoice(v, FEMALE_KEYS);
+                if (s > bestScore) { bestScore = s; best = v; }
+            });
+            if (best) return best;
+            return zhPool[0];
+        }
+
         return null;
     }
 
     function refreshVoiceSelection() {
         selectedVoice = pickFemaleVoice();
-        if (selectedVoice) voiceStatus.textContent = `🔊 人声 · ${selectedVoice.name}`;
-        else voiceStatus.textContent = '🔊 人声 · 默认女声（高音调）';
+        if (selectedVoice) {
+            voiceStatus.textContent = `🔊 人声 · ${selectedVoice.name} (${selectedVoice.lang})`;
+        } else {
+            voiceStatus.textContent = '🔊 人声 · 默认中文女声（高音调）';
+        }
     }
 
     function loadVoices() {
@@ -490,20 +491,37 @@
         setTimeout(loadVoices, 1000);
     }
 
+    function unlockSpeech() {
+        if (!synth || speechUnlocked) return;
+        try {
+            const u = new SpeechSynthesisUtterance(' ');
+            u.volume = 0;
+            u.lang = 'zh-CN';
+            synth.speak(u);
+            speechUnlocked = true;
+        } catch (e) {}
+        getAudioCtx();
+    }
+
+    // 核心 speak：合并文本，避免连续 speak 互相 cancel
     function speak(text) {
         if (!synth) return;
         if (!voiceSupported) {
-            voices = synth.getVoices(); voiceSupported = voices.length > 0;
+            voices = synth.getVoices();
+            voiceSupported = voices.length > 0;
             if (!voiceSupported) return;
             refreshVoiceSelection();
         }
+        if (!speechUnlocked) speechUnlocked = true;
         try { synth.cancel(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'zh-CN';
         u.volume = 1;
-        u.pitch = 1.7;
-        u.rate  = 1.2;
-        if (selectedVoice) u.voice = selectedVoice;
+        u.pitch = 1.45;
+        u.rate  = 1.0;
+        if (selectedVoice && isChineseVoice(selectedVoice)) {
+            u.voice = selectedVoice;
+        }
         synth.speak(u);
     }
 
@@ -577,7 +595,7 @@
         if (mode === 'voice') {
             modeVoiceBtn.classList.add('active');
             modeSoundBtn.classList.remove('active');
-            voiceStatus.textContent = selectedVoice ? `🔊 人声 · ${selectedVoice.name}` : '🔊 人声 · 默认女声';
+            voiceStatus.textContent = selectedVoice ? `🔊 人声 · ${selectedVoice.name}` : '🔊 人声 · 默认中文女声';
             updateNumberKeyHighlight();
         } else {
             modeSoundBtn.classList.add('active');
@@ -588,8 +606,8 @@
         }
     }
 
-    modeVoiceBtn.addEventListener('click', () => setSoundMode('voice'));
-    modeSoundBtn.addEventListener('click', () => setSoundMode('sound'));
+    modeVoiceBtn.addEventListener('click', () => { unlockSpeech(); setSoundMode('voice'); });
+    modeSoundBtn.addEventListener('click', () => { unlockSpeech(); setSoundMode('sound'); });
 
     // ========== 历史记录 ==========
     const HISTORY_KEY = 'calculator_history_v2';
@@ -668,11 +686,12 @@
 
     function updateClock() {
         if (hasUserInteracted) { clockDisplay.innerHTML = ''; return; }
+        if (!clockDisplay.offsetParent) return;
         const now = new Date();
         const utc = now.getTime() + now.getTimezoneOffset() * 60000;
         const beijing = new Date(utc + 8 * 3600000);
         const timeStr = `北京时间 ${String(beijing.getHours()).padStart(2,'0')}:${String(beijing.getMinutes()).padStart(2,'0')}:${String(beijing.getSeconds()).padStart(2,'0')}`;
-        const companyStr = '海口益商汇电子商务有限公司';
+        const companyStr = '益华商贸▪专注华人网购';
         clockDisplay.innerHTML = `
             <div>${timeStr}</div>
             <div style="font-size:0.78rem;opacity:0.8;margin-top:2px;letter-spacing:1px;">${companyStr}</div>
@@ -750,6 +769,27 @@
         updateDisplay();
     }
 
+    // 修复1：% 计算后设置 justCalculated，使再按数字能重新开始
+    function inputPercent() {
+        markInteracted();
+        if (soundMode === 'voice') {
+            speak('百分号');
+        } else {
+            playClickSound(700, 0.06, 0.1);
+        }
+        const val = parseFloat(currentInput);
+        if (isNaN(val)) return;
+        const pct = val / 100;
+        let result = parseFloat(pct.toPrecision(12));
+        currentInput = String(result);
+        // 关键修复：标记已计算，再按数字将重新开始
+        justCalculated = true;
+        waitingForSecond = false;
+        tokens = [];
+        lastExpression = '';
+        updateDisplay();
+    }
+
     function inputOperator(op) {
         markInteracted();
         const inputValue = parseFloat(currentInput);
@@ -786,22 +826,16 @@
         updateDisplay();
     }
 
+    // 修复2：等于号与结果合并为一次 speak，避免 cancel 互相打断
     function inputEqual() {
         markInteracted();
-
-        if (soundMode === 'voice') {
-            speak('等于');
-        } else {
-            playClickSound(800, 0.08, 0.12);
-        }
 
         const inputValue = parseFloat(currentInput);
         const isError = (currentInput === 'Error' || currentInput === '' || isNaN(inputValue));
 
         if (isError) {
-            if (soundMode === 'voice') {
-                setTimeout(() => speak('错误'), 300);
-            }
+            if (soundMode === 'voice') speak('错误');
+            else playClickSound(300, 0.08, 0.12);
             return;
         }
 
@@ -815,14 +849,14 @@
         }
 
         if (fullTokens.length === 0) {
+            // 只有单个数字直接按等于：报"等于 X"
             if (soundMode === 'voice') {
-                setTimeout(() => speakNumber(currentInput), 300);
+                speak('等于 ' + formatSpeechNumber(currentInput));
             } else {
-                setTimeout(() => {
-                    playNote(523.25, 0.15, 0.12);
-                    setTimeout(() => playNote(659.25, 0.15, 0.12), 100);
-                    setTimeout(() => playNote(783.99, 0.2, 0.12), 200);
-                }, 100);
+                playClickSound(800, 0.08, 0.12);
+                playNote(523.25, 0.15, 0.12);
+                setTimeout(() => playNote(659.25, 0.15, 0.12), 100);
+                setTimeout(() => playNote(783.99, 0.2, 0.12), 200);
             }
             justCalculated = true;
             return;
@@ -833,7 +867,8 @@
 
         if (result === null) {
             currentInput = 'Error';
-            if (soundMode === 'voice') setTimeout(() => speak('错误'), 300);
+            if (soundMode === 'voice') speak('等于 错误');
+            else playClickSound(300, 0.08, 0.12);
             tokens = [];
             waitingForSecond = false;
             justCalculated = true;
@@ -845,20 +880,27 @@
         lastExpression = exprStr;
         addHistory(exprStr, currentInput);
 
+        // 关键修复：一次 speak 播报"等于 + 结果"
         if (soundMode === 'voice') {
-            setTimeout(() => speakNumber(currentInput), 350);
+            speak('等于 ' + formatSpeechNumber(currentInput));
         } else {
-            setTimeout(() => {
-                playNote(523.25, 0.15, 0.12);
-                setTimeout(() => playNote(659.25, 0.15, 0.12), 100);
-                setTimeout(() => playNote(783.99, 0.2, 0.12), 200);
-            }, 100);
+            playClickSound(800, 0.08, 0.12);
+            playNote(523.25, 0.15, 0.12);
+            setTimeout(() => playNote(659.25, 0.15, 0.12), 100);
+            setTimeout(() => playNote(783.99, 0.2, 0.12), 200);
         }
 
         tokens = [];
         waitingForSecond = false;
         justCalculated = true;
         updateDisplay();
+    }
+
+    // 把结果格式化为适合朗读的中文
+    function formatSpeechNumber(str) {
+        let s = String(str);
+        if (s.startsWith('-')) return '负 ' + s.slice(1);
+        return s;
     }
 
     function evaluateTokens(tokenArray) {
@@ -877,7 +919,7 @@
         let resultOps = [];
         for (let i = 0; i < ops.length; i++) {
             const op = ops[i], right = nums[i + 1];
-            if (op === '*' || op === '/' || op === '%') {
+            if (op === '*' || op === '/') {
                 const left = resultNums.pop();
                 const r = applyOp(left, right, op);
                 if (r === null) return null;
@@ -902,7 +944,6 @@
             case '-': return a - b;
             case '*': return a * b;
             case '/': return b !== 0 ? a / b : null;
-            case '%': return a % b;
             default: return null;
         }
     }
@@ -948,8 +989,9 @@
         const record = history[idx];
         if (!record) return;
 
-        currentInput = record.result.replace(/,/g, '');
-        if (isNaN(parseFloat(currentInput))) return;
+        const v = record.result.replace(/,/g, '');
+        if (isNaN(parseFloat(v))) return;
+        currentInput = v;
         tokens = [];
         waitingForSecond = false;
         justCalculated = true;
@@ -974,7 +1016,7 @@
         { code: 'CNY', flag: '🇨🇳', name: '人民币',    decimals: 2 },
         { code: 'USD', flag: '🇺🇸', name: '美元',      decimals: 4 },
         { code: 'EUR', flag: '🇪🇺', name: '欧元',      decimals: 4 },
-        { code: 'PHP', flag: '🇵🇭', name: '菲律宾披索', decimals: 2 },
+        { code: 'PHP', flag: '🇵🇭', name: '披索',      decimals: 2 },
         { code: 'VND', flag: '🇻🇳', name: '越南盾',    decimals: 0 },
         { code: 'HKD', flag: '🇭🇰', name: '港币',      decimals: 4 }
     ];
@@ -1094,7 +1136,6 @@
             const mode = tab.dataset.mode;
             document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t === tab));
             
-            // 【Bug修复】使用 body 的 class 来控制声音按钮的显示与隐藏
             if (mode === 'calc') {
                 document.body.classList.remove('mode-currency');
                 calcModeEl.style.display = 'block';
@@ -1113,15 +1154,18 @@
         loadHistory();
 
         document.body.addEventListener('click', function initAudio() {
+            unlockSpeech();
             getAudioCtx();
             document.body.removeEventListener('click', initAudio);
         }, { once: true });
 
         document.querySelectorAll('.btn').forEach(btn => {
             btn.addEventListener('click', () => {
+                unlockSpeech();
                 const action = btn.dataset.action, value = btn.dataset.value;
                 if (action === 'number') inputNumber(value);
                 else if (action === 'operator') {
+                    if (value === '%') { inputPercent(); return; }
                     let op = value;
                     if (op === '×') op = '*'; else if (op === '÷') op = '/'; else if (op === '−') op = '-';
                     inputOperator(op);
