@@ -122,25 +122,25 @@
             flex-direction: column;
             width: 74%;
             margin: 0 auto;
-            height: 42vh; /* 缩短屏幕高度 */
+            height: 42vh; /* 缩短高度，恢复方块比例 */
             max-height: 360px; 
         }
 
-        /* 屏幕内实际内容区（复古米绿点阵屏） */
+        /* 屏幕内实际内容区（复古液晶点阵屏） */
         .screen-inner {
-            background-color: #c4d0b8;
+            background-color: #9ba886; /* 经典 LCD 灰绿底色 */
             border-radius: 4px;
             padding: 5px;
             display: flex;
             gap: 6px;
             flex: 1;
             position: relative;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
-            /* 点阵纹理 */
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.3); /* 屏幕边缘凹陷暗角 */
+            /* 极细点阵网格纹理 */
             background-image: 
-                linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px);
-            background-size: 3px 3px; /* 极细网格 */
+                linear-gradient(rgba(0,0,0,0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.08) 1px, transparent 1px);
+            background-size: 2px 2px; 
             min-height: 0;
             min-width: 0;
         }
@@ -165,7 +165,7 @@
             object-fit: fill;
         }
 
-        /* 右侧信息区（去除分割线） */
+        /* 右侧信息区（无分割线，完全融合） */
         .right-panel {
             flex: 1.4;
             display: flex;
@@ -182,31 +182,32 @@
         }
         .info-label {
             font-size: 8px;
-            color: #333;
+            color: #2b3a25; /* 深灰绿 */
             font-weight: bold;
             letter-spacing: 0.5px;
             margin-bottom: 1px;
+            text-shadow: 1px 1px 0 rgba(155, 168, 134, 0.8); /* 轻微雕刻感 */
         }
         
-        /* 数字残影特效 */
+        /* 数字残影特效（LCD重影感） */
         .info-value {
             font-size: 14px;
             font-weight: 900;
-            color: #111;
+            color: #1a2216; /* 深灰绿黑 */
             letter-spacing: 0.5px;
             font-family: 'Share Tech Mono', monospace;
             line-height: 1.1;
-            /* 利用多重阴影模拟液晶残影 */
+            /* 模拟液晶数字的残影/拖尾 */
             text-shadow: 
-                2px 2px 0 rgba(17, 17, 17, 0.15),
-                4px 4px 0 rgba(17, 17, 17, 0.05),
-                0 0 1px rgba(255,255,255,0.5);
+                2px 2px 0 rgba(26, 34, 22, 0.2),
+                4px 4px 0 rgba(26, 34, 22, 0.1),
+                0 0 1px rgba(155, 168, 134, 0.8);
         }
         .info-value.dim {
-            color: #666;
+            color: #55634b;
             text-shadow: 
-                2px 2px 0 rgba(102, 102, 102, 0.15),
-                4px 4px 0 rgba(102, 102, 102, 0.05);
+                2px 2px 0 rgba(85, 99, 75, 0.2),
+                4px 4px 0 rgba(85, 99, 75, 0.1);
         }
 
         .next-preview {
@@ -229,21 +230,22 @@
             align-items: center;
             font-size: 9px;
             font-weight: bold;
-            color: #111;
+            color: #1a2216;
             margin-top: auto;
+            text-shadow: 1px 1px 0 rgba(26, 34, 22, 0.2); /* 底部图标残影 */
         }
 
-        /* 屏幕遮罩层 */
+        /* 屏幕遮罩层（半透明液晶感） */
         .screen-overlay {
             position: absolute;
             inset: 0;
-            background: rgba(196, 208, 184, 0.85); 
+            background: rgba(155, 168, 134, 0.9); 
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 10;
-            color: #111;
+            color: #1a2216;
             text-align: center;
             transition: opacity 0.3s;
             border-radius: 4px;
@@ -257,6 +259,7 @@
             font-weight: 900;
             margin-bottom: 6px;
             letter-spacing: 2px;
+            text-shadow: 2px 2px 0 rgba(26, 34, 22, 0.15);
         }
         .overlay-text {
             font-size: 11px;
@@ -277,11 +280,10 @@
         /* ===== 5号电池凸起质感装饰条 ===== */
         .deco-strip {
             height: 22px;
-            margin: 15px 14px; /* 左右内缩，上下留白 */
-            border-radius: 11px; /* 胶囊状 */
+            margin: 15px 14px; 
+            border-radius: 11px; 
             position: relative;
             flex-shrink: 0;
-            /* 模拟横置圆柱体的高光和暗部 */
             background: linear-gradient(to bottom, 
                 rgba(255,255,255,0.2) 0%, 
                 rgba(255,255,255,0.95) 35%, 
@@ -296,7 +298,6 @@
                 rgba(255,255,255,0.85) 88%, 
                 var(--shell-bg) 100%
             );
-            /* 增强立体感：底部深红投影、顶部极细描边、底部暗边 */
             box-shadow: 
                 0 8px 12px rgba(0,0,0,0.4), 
                 0 2px 4px rgba(0,0,0,0.3),
@@ -332,7 +333,6 @@
             margin: -3px;
         }
         
-        /* 去除白线，增强真实立体感 */
         .d-btn {
             width: 52px;
             height: 52px;
@@ -343,10 +343,10 @@
             position: relative;
             border: none;
             box-shadow: 
-                0 0 0 4px var(--hole-color), /* 深孔洞 */
-                inset 0 6px 8px var(--btn-highlight), /* 弧形高光 */
-                inset 0 -5px 8px rgba(0,0,0,0.5), /* 底部深暗部 */
-                0 5px 8px rgba(0,0,0,0.4); /* 落地投影 */
+                0 0 0 4px var(--hole-color), 
+                inset 0 6px 8px var(--btn-highlight), 
+                inset 0 -5px 8px rgba(0,0,0,0.5), 
+                0 5px 8px rgba(0,0,0,0.4); 
             transition: transform 0.05s, box-shadow 0.05s;
             touch-action: manipulation;
             color: transparent;
@@ -425,7 +425,6 @@
             white-space: nowrap;
         }
         
-        /* 去除白线 */
         .sm-btn {
             width: 22px;
             height: 22px;
@@ -456,7 +455,6 @@
             position: relative;
         }
         
-        /* 去除白线 */
         .big-btn {
             width: 110px;
             height: 110px;
@@ -510,7 +508,7 @@
             visibility: visible;
         }
         .modal-content {
-            background: #c4d0b8;
+            background: #9ba886; /* 弹窗也改用 LCD 底色 */
             width: 90%;
             max-width: 340px;
             border-radius: 8px;
@@ -523,8 +521,8 @@
         }
         .modal-header {
             display: flex;
-            background: #111;
-            color: #c4d0b8;
+            background: #1a2216;
+            color: #9ba886;
         }
         .modal-tab {
             flex: 1;
@@ -546,7 +544,7 @@
             overflow-y: auto;
             flex: 1;
             display: none;
-            color: #111;
+            color: #1a2216;
         }
         .modal-body.active {
             display: block;
@@ -566,14 +564,14 @@
         .toggle-switch {
             width: 40px;
             height: 20px;
-            background: #888;
+            background: #55634b;
             border-radius: 10px;
             position: relative;
             cursor: pointer;
             transition: background 0.2s;
-            border: 2px solid #111;
+            border: 2px solid #1a2216;
         }
-        .toggle-switch.on { background: #111; }
+        .toggle-switch.on { background: #1a2216; }
         .toggle-switch::after {
             content: '';
             position: absolute;
@@ -581,7 +579,7 @@
             left: 2px;
             width: 12px;
             height: 12px;
-            background: #c4d0b8;
+            background: #9ba886;
             border-radius: 50%;
             transition: transform 0.2s;
         }
@@ -602,7 +600,7 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.3);
         }
         .theme-swatch.active {
-            border-color: #111;
+            border-color: #1a2216;
             transform: scale(1.15);
         }
 
@@ -616,7 +614,7 @@
             -webkit-appearance: none;
             width: 100%;
             height: 4px;
-            background: #888;
+            background: #55634b;
             border-radius: 2px;
             outline: none;
         }
@@ -625,7 +623,7 @@
             width: 14px;
             height: 14px;
             border-radius: 50%;
-            background: #111;
+            background: #1a2216;
             cursor: pointer;
         }
 
@@ -694,8 +692,6 @@
 
 <div class="handheld theme-red" id="handheld">
     
-    <!-- 删除了顶部图标 -->
-
     <div class="title-area">BRICK GAME</div>
 
     <div class="screen-bezel">
@@ -737,7 +733,6 @@
         </div>
     </div>
 
-    <!-- 5号电池装饰条 -->
     <div class="deco-strip"></div>
 
     <div class="controls-area">
@@ -750,7 +745,6 @@
                 <div class="d-btn d-right" id="btnRight"></div>
                 <div class="d-btn d-down" id="btnDown"></div>
                 
-                <!-- 文字定位 -->
                 <div class="hint-text hint-up">QUICK<br>LEVELS+</div>
                 <div class="hint-text hint-down">DOWN<br>LEVELS-</div>
                 <div class="hint-text hint-left">LEFT<br>SPEED-</div>
@@ -822,12 +816,12 @@
                     <div class="theme-swatch" data-theme="theme-dark" style="background: #444;" title="硬核黑"></div>
                 </div>
             </div>
-            <button style="width: 100%; padding: 10px; margin-top: 15px; background: #111; color: #c4d0b8; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;" id="btnCloseOptions">关闭</button>
+            <button style="width: 100%; padding: 10px; margin-top: 15px; background: #1a2216; color: #9ba886; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;" id="btnCloseOptions">关闭</button>
         </div>
 
         <div class="modal-body" id="tab-scores">
             <div id="leaderboardList" style="min-height: 150px;"></div>
-            <button style="width: 100%; padding: 10px; margin-top: 15px; background: #111; color: #c4d0b8; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;" id="btnCloseScores">关闭</button>
+            <button style="width: 100%; padding: 10px; margin-top: 15px; background: #1a2216; color: #9ba886; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;" id="btnCloseScores">关闭</button>
         </div>
 
         <div class="modal-body" id="tab-about">
@@ -838,7 +832,7 @@
                 <p>◀ ▶: 左右移动<br>▲: 瞬间落底<br>▼: 加速下落<br>↻: 旋转方块</p>
                 <p style="margin-top: 20px; font-size: 10px; opacity: 0.6;">Version 3.1<br>Made with ❤️</p>
             </div>
-            <button style="width: 100%; padding: 10px; margin-top: 15px; background: #111; color: #c4d0b8; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;" id="btnCloseAbout">关闭</button>
+            <button style="width: 100%; padding: 10px; margin-top: 15px; background: #1a2216; color: #9ba886; border: none; border-radius: 5px; font-weight: bold; cursor: pointer;" id="btnCloseAbout">关闭</button>
         </div>
     </div>
 </div>
@@ -969,7 +963,7 @@
         const shape = SHAPES[idx];
         return {
             matrix: shape.matrix.map(row => [...row]),
-            color: '#111',
+            color: '#1a2216', // 方块颜色改为深灰绿液晶色
             x: Math.floor((COLS - shape.matrix[0].length) / 2),
             y: 0
         };
@@ -1045,7 +1039,7 @@
         if (!nextPiece) nextPiece = createRandomPiece();
         currentPiece = {
             matrix: nextPiece.matrix.map(row => [...row]),
-            color: '#111',
+            color: '#1a2216',
             x: Math.floor((COLS - nextPiece.matrix[0].length) / 2),
             y: 0
         };
@@ -1183,7 +1177,7 @@
         } catch(e) { list = []; }
         
         if (list.length === 0) {
-            listEl.innerHTML = '<div style="text-align: center; padding: 20px; font-size: 12px; color: #666;">暂无记录，快去挑战吧！</div>';
+            listEl.innerHTML = '<div style="text-align: center; padding: 20px; font-size: 12px; color: #55634b;">暂无记录，快去挑战吧！</div>';
             return;
         }
         
@@ -1281,9 +1275,7 @@
     }
 
     function drawAll() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // 透明背景，让底层 CSS 网格透出来
+        // 清除画布，透出底下的点阵底色
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         for (let r = 0; r < ROWS; r++) {
@@ -1310,24 +1302,23 @@
         drawNext();
     }
 
-    // 空心/网格双层嵌套方块
+    // 绘制液晶像素方块
     function drawBlock(context, col, row, size, isCurrent) {
         const x = col * size;
         const y = row * size;
         
-        // 外圈黑色粗边框
-        context.fillStyle = '#111';
+        // 外圈深绿灰
+        context.fillStyle = '#1a2216';
         context.fillRect(x, y, size, size);
         
-        // 内部空心透底
+        // 内部留空，透出底色网格，模拟未完全点亮的液晶像素
         if (size > 10) {
-            context.fillStyle = 'rgba(196, 208, 184, 0.9)'; // 接近底色
-            context.fillRect(x + 3, y + 3, size - 6, size - 6);
+            context.fillStyle = 'rgba(155, 168, 134, 0.8)'; 
+            context.fillRect(x + 2, y + 2, size - 4, size - 4);
             
-            // 内部再画一个小黑框，增加立体网格感
-            context.strokeStyle = '#111';
-            context.lineWidth = 2;
-            context.strokeRect(x + 4, y + 4, size - 8, size - 8);
+            // 中心再点一个深色小方块，形成经典的实心像素点
+            context.fillStyle = '#1a2216';
+            context.fillRect(x + 6, y + 6, size - 12, size - 12);
         }
     }
 
@@ -1347,13 +1338,15 @@
                 if (matrix[r][c] !== 0) {
                     const x = offsetX + c * size;
                     const y = offsetY + r * size;
-                    nextCtx.fillStyle = '#111';
+                    
+                    nextCtx.fillStyle = '#1a2216';
                     nextCtx.fillRect(x, y, size, size);
-                    nextCtx.fillStyle = 'rgba(196, 208, 184, 0.9)';
-                    nextCtx.fillRect(x + 2, y + 2, size - 4, size - 4);
-                    nextCtx.strokeStyle = '#111';
-                    nextCtx.lineWidth = 1;
-                    nextCtx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+                    
+                    nextCtx.fillStyle = 'rgba(155, 168, 134, 0.8)';
+                    nextCtx.fillRect(x + 1, y + 1, size - 2, size - 2);
+                    
+                    nextCtx.fillStyle = '#1a2216';
+                    nextCtx.fillRect(x + 4, y + 4, size - 8, size - 8);
                 }
             }
         }
