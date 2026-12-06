@@ -806,19 +806,15 @@
         const val = parseFloat(currentInput);
         if (isNaN(val)) return;
 
-        if (justCalculated) {
-            tokens = [];
-            justCalculated = false;
-            waitingForSecond = false;
-            lastExpression = '';
-            percentApplied = false;
-        }
-
+        // 已按过 %，忽略，防止重复除以 100
         if (percentApplied) return;
 
         const pctVal = parseFloat((val / 100).toPrecision(12));
         currentInput = String(pctVal);
         percentApplied = true;
+        justCalculated = true;      // 视为一次计算完成，再按数字会重新开始
+        waitingForSecond = false;   // % 修饰的数已输入完成
+        // 不清空 tokens，保留表达式上下文，使 20 % + 20 % = 0.4 成立
         updateDisplay();
     }
 
