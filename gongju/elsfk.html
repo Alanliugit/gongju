@@ -877,6 +877,12 @@
             transform: translate(-50%, -50%) scale(1);
             opacity: 1;
             visibility: visible;
+            animation: bannerPulse 1.6s ease-in-out infinite;
+        }
+        /* 横幅停留期间的轻微"心跳"脉动，增强庆祝氛围 */
+        @keyframes bannerPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50%      { transform: translate(-50%, -50%) scale(1.04); }
         }
         .celebration-banner .sub {
             font-size: 0.85rem;
@@ -1064,6 +1070,20 @@
         const LEADERBOARD_KEY = 'tetris_leaderboard_v1';
         const LEADERBOARD_MAX = 10;
 
+        // ===== 庆祝时序常量 =====
+        // SFX.gameOver() 音效序列总时长：4 × 0.16s 间隔 + 0.22s 单音 ≈ 0.86s，留余量取 950ms
+        const GAMEOVER_SFX_DURATION = 950;
+        // 破纪录烟花动画总时长（延长到 12s，让玩家充分感受成就）
+        const FIREWORKS_TOTAL_MS = 12000;
+        // 前 9s 持续生成新烟花，最后 3s 让粒子自然消散
+        const FIREWORKS_SPAWN_MS = 9000;
+        // 庆祝横幅停留时长（8s）
+        const BANNER_SHOW_MS = 8000;
+        // 烟花 canvas 清理延迟（比动画稍晚，收尾从容）
+        const FIREWORKS_STOP_DELAY = 12500;
+        // 烟花声节流间隔，避免叠加过多
+        const FIREWORK_SOUND_THROTTLE = 200;
+
         const canvas = document.getElementById('board');
         const ctx = canvas.getContext('2d');
         const nextCanvas = document.getElementById('nextCanvas');
@@ -1131,6 +1151,7 @@
         let fireworksActive = false;
         let fireworksStartTime = 0;
         let fireworksLastSpawn = 0;
+        let lastFireworkSoundTime = 0;   // 烟花声节流用
 
         // ===== 优化后的音频系统 =====
         let audioCtx = null;
@@ -1231,6 +1252,42 @@
             record() {
                 const seq = [523.25, 659.25, 783.99, 1046.5];
                 seq.forEach((f, i) => playTone(f, 0.18, 'triangle', 0.1, i * 0.1));
+            },
+
+            // ===== 新增：烟花爆炸声 =====
+            firework() {
+                // 升空"咻"声
+                playSweep(200, 1200, 0.15, 'sine', 0.04);
+                // 爆炸低频"砰"
+                playTone(80, 0.25, 'sawtooth', 0.12, 0.18);
+                // 爆炸中频
+                playTone(160, 0.15, 'triangle', 0.08, 0.2);
+                // 火花碎裂声（多个高频短音）
+                for (let i = 0; i < 6; i++) {
+                    playTone(1200 + Math.random() * 800, 0.05, 'square', 0.02, 0.22 + i * 0.03);
+                }
+            },
+
+            // ===== 新增：三波欢呼声 =====
+            cheer() {
+                // 第一波欢呼（主旋律）
+                const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+                notes.forEach((f, i) => playTone(f, 0.3, 'triangle', 0.08, i * 0.06));
+                playSweep(600, 900, 0.4, 'sine', 0.05);
+
+                // 第二波欢呼（2s 后再次响起，保持热度）
+                setTimeout(() => {
+                    if (!soundEnabled) return;
+                    [659.25, 783.99, 1046.5].forEach((f, i) =>
+                        playTone(f, 0.25, 'triangle', 0.06, i * 0.08));
+                }, 2000);
+
+                // 第三波欢呼（4.5s 后，收尾）
+                setTimeout(() => {
+                    if (!soundEnabled) return;
+                    [783.99, 1046.5, 1318.5].forEach((f, i) =>
+                        playTone(f, 0.22, 'sine', 0.05, i * 0.09));
+                }, 4500);
             }
         };
         // ===== 音频系统结束 =====
@@ -1454,6 +1511,13 @@
             const colors = [0, 45, 90, 150, 200, 270, 320];
             const hue = colors[Math.floor(Math.random() * colors.length)];
             spawnFireworkParticles(x, y, 60 + Math.floor(Math.random() * 30), hue);
+
+            // 每次烟花爆炸配一次声音（节流 200ms，避免叠加过多）
+            const now = performance.now();
+            if (now - lastFireworkSoundTime > FIREWORK_SOUND_THROTTLE) {
+                lastFireworkSoundTime = now;
+                SFX.firework();
+            }
         }
 
         function drawFireworks() {
@@ -1485,12 +1549,14 @@
                 fwCtx.fill();
             }
 
-            if (elapsed < 4000 && now - fireworksLastSpawn > 250) {
+            // 前 9 秒持续生成新烟花（原为 4 秒，延长保持热度）
+            if (elapsed < FIREWORKS_SPAWN_MS && now - fireworksLastSpawn > 250) {
                 fireworksLastSpawn = now;
                 spawnRandomFirework();
             }
 
-            if (elapsed < 6500) {
+            // 动画总时长延长到 12 秒（原为 6.5 秒）
+            if (elapsed < FIREWORKS_TOTAL_MS) {
                 fireworksAnimId = requestAnimationFrame(drawFireworks);
             } else {
                 stopFireworks();
@@ -1503,6 +1569,7 @@
             fireworksParticles = [];
             fireworksStartTime = performance.now();
             fireworksLastSpawn = 0;
+            lastFireworkSoundTime = 0;   // 重置节流时间
             fireworksCanvas.classList.add('show');
             resizeFireworksCanvas();
             for (let i = 0; i < 3; i++) {
@@ -1523,16 +1590,21 @@
         }
 
         function showCelebration(newScore) {
-            SFX.record();
+            SFX.record();      // 破纪录的胜利琶音
+            SFX.cheer();       // 三波欢呼声
             celebrationScore.textContent = newScore;
             celebrationBanner.classList.add('show');
             startFireworks();
+
+            // 横幅停留 8 秒（原为 4.5 秒）
             setTimeout(() => {
                 celebrationBanner.classList.remove('show');
-            }, 4500);
+            }, BANNER_SHOW_MS);
+
+            // 烟花 canvas 在 12.5 秒后清理（比动画稍晚，收尾从容）
             setTimeout(() => {
                 stopFireworks();
-            }, 7000);
+            }, FIREWORKS_STOP_DELAY);
         }
 
         function updateClock() {
@@ -1772,7 +1844,12 @@
                 gameStatusDiv.innerHTML = '';
                 const isNewRecord = recordScore(score, finalElapsed);
                 if (isNewRecord) {
-                    showCelebration(score);
+                    // ===== 关键修复：等 gameOver 音效播完（约 950ms）再触发庆祝 =====
+                    setTimeout(() => {
+                        if (gameOver) {   // 防止期间玩家点了"新游戏"
+                            showCelebration(score);
+                        }
+                    }, GAMEOVER_SFX_DURATION);
                 }
             }
         }
