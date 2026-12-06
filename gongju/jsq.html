@@ -431,6 +431,7 @@
     let voiceSupported = false;
     let selectedVoice = null;
     let speechUnlocked = false;
+    let voiceLoadRetry = null;
 
     const FEMALE_KEYS = [
         'xiaoxiao','xiaoyi','xiaomo','xiaoxuan','xiaomeng','xiaorui','xiaohan',
@@ -489,40 +490,62 @@
         loadVoices();
         setTimeout(loadVoices, 300);
         setTimeout(loadVoices, 1000);
+        setTimeout(loadVoices, 2000);
     }
 
     function unlockSpeech() {
-        if (!synth || speechUnlocked) return;
-        try {
-            const u = new SpeechSynthesisUtterance(' ');
-            u.volume = 0;
-            u.lang = 'zh-CN';
-            synth.speak(u);
-            speechUnlocked = true;
-        } catch (e) {}
+        if (!synth) return;
+        speechUnlocked = true;
         getAudioCtx();
+        voices = synth.getVoices();
+        if (voices.length > 0) refreshVoiceSelection();
     }
 
-    // 核心 speak：合并文本，避免连续 speak 互相 cancel
+    function ensureVoiceReady(callback) {
+        if (!synth) return;
+        voices = synth.getVoices();
+        if (voices.length > 0 && voices.some(isChineseVoice)) {
+            refreshVoiceSelection();
+            callback();
+            return;
+        }
+        let waited = 0;
+        if (voiceLoadRetry) clearInterval(voiceLoadRetry);
+        voiceLoadRetry = setInterval(() => {
+            voices = synth.getVoices();
+            waited += 100;
+            if (voices.length > 0 && voices.some(isChineseVoice)) {
+                clearInterval(voiceLoadRetry);
+                voiceLoadRetry = null;
+                refreshVoiceSelection();
+                callback();
+            } else if (waited >= 600) {
+                clearInterval(voiceLoadRetry);
+                voiceLoadRetry = null;
+                refreshVoiceSelection();
+                callback();
+            }
+        }, 100);
+    }
+
     function speak(text) {
         if (!synth) return;
-        if (!voiceSupported) {
-            voices = synth.getVoices();
-            voiceSupported = voices.length > 0;
-            if (!voiceSupported) return;
-            refreshVoiceSelection();
-        }
-        if (!speechUnlocked) speechUnlocked = true;
-        try { synth.cancel(); } catch (e) {}
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'zh-CN';
-        u.volume = 1;
-        u.pitch = 1.45;
-        u.rate  = 1.0;
-        if (selectedVoice && isChineseVoice(selectedVoice)) {
-            u.voice = selectedVoice;
-        }
-        synth.speak(u);
+        speechUnlocked = true;
+
+        ensureVoiceReady(() => {
+            try { synth.cancel(); } catch (e) {}
+
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-CN';
+            u.volume = 1;
+            u.pitch = 1.45;
+            u.rate  = 1.0;
+            if (selectedVoice && isChineseVoice(selectedVoice)) {
+                u.voice = selectedVoice;
+            }
+            u.onerror = function() {};
+            synth.speak(u);
+        });
     }
 
     function speakNumber(value) {
@@ -679,6 +702,7 @@
     let justCalculated = false;
     let hasUserInteracted = false;
     let lastExpression = '';
+    let percentApplied = false;
 
     const expressionEl = document.getElementById('expression');
     const resultEl = document.getElementById('result');
@@ -728,6 +752,7 @@
         waitingForSecond = false;
         justCalculated = false;
         lastExpression = '';
+        percentApplied = false;
         updateDisplay();
         hasUserInteracted = false;
         updateClock();
@@ -735,6 +760,7 @@
 
     function inputNumber(value) {
         markInteracted();
+        percentApplied = false;
 
         if (soundMode === 'voice') {
             if (value === '.') speak('点');
@@ -769,7 +795,6 @@
         updateDisplay();
     }
 
-    // 修复1：% 计算后设置 justCalculated，使再按数字能重新开始
     function inputPercent() {
         markInteracted();
         if (soundMode === 'voice') {
@@ -777,16 +802,23 @@
         } else {
             playClickSound(700, 0.06, 0.1);
         }
+
         const val = parseFloat(currentInput);
         if (isNaN(val)) return;
-        const pct = val / 100;
-        let result = parseFloat(pct.toPrecision(12));
-        currentInput = String(result);
-        // 关键修复：标记已计算，再按数字将重新开始
-        justCalculated = true;
-        waitingForSecond = false;
-        tokens = [];
-        lastExpression = '';
+
+        if (justCalculated) {
+            tokens = [];
+            justCalculated = false;
+            waitingForSecond = false;
+            lastExpression = '';
+            percentApplied = false;
+        }
+
+        if (percentApplied) return;
+
+        const pctVal = parseFloat((val / 100).toPrecision(12));
+        currentInput = String(pctVal);
+        percentApplied = true;
         updateDisplay();
     }
 
@@ -807,6 +839,7 @@
             waitingForSecond = true;
             justCalculated = false;
             lastExpression = '';
+            percentApplied = false;
             updateDisplay();
             return;
         }
@@ -815,6 +848,7 @@
             if (tokens.length > 0 && tokens[tokens.length - 1].type === 'op') {
                 tokens[tokens.length - 1].value = op;
             }
+            percentApplied = false;
             updateDisplay();
             return;
         }
@@ -823,10 +857,10 @@
         tokens.push({ type: 'op', value: op });
         waitingForSecond = true;
         currentInput = '0';
+        percentApplied = false;
         updateDisplay();
     }
 
-    // 修复2：等于号与结果合并为一次 speak，避免 cancel 互相打断
     function inputEqual() {
         markInteracted();
 
@@ -847,9 +881,9 @@
                 fullTokens.pop();
             }
         }
+        percentApplied = false;
 
         if (fullTokens.length === 0) {
-            // 只有单个数字直接按等于：报"等于 X"
             if (soundMode === 'voice') {
                 speak('等于 ' + formatSpeechNumber(currentInput));
             } else {
@@ -880,7 +914,6 @@
         lastExpression = exprStr;
         addHistory(exprStr, currentInput);
 
-        // 关键修复：一次 speak 播报"等于 + 结果"
         if (soundMode === 'voice') {
             speak('等于 ' + formatSpeechNumber(currentInput));
         } else {
@@ -896,7 +929,6 @@
         updateDisplay();
     }
 
-    // 把结果格式化为适合朗读的中文
     function formatSpeechNumber(str) {
         let s = String(str);
         if (s.startsWith('-')) return '负 ' + s.slice(1);
@@ -939,17 +971,21 @@
     }
 
     function applyOp(a, b, op) {
+        let result;
         switch (op) {
-            case '+': return a + b;
-            case '-': return a - b;
-            case '*': return a * b;
+            case '+': result = a + b; break;
+            case '-': result = a - b; break;
+            case '*': result = a * b; break;
             case '/': return b !== 0 ? a / b : null;
             default: return null;
         }
+        return parseFloat(result.toPrecision(12));
     }
 
     function backspace() {
         markInteracted();
+        percentApplied = false;
+
         if (soundMode === 'voice') {
             speak('删除');
         } else {
@@ -996,6 +1032,7 @@
         waitingForSecond = false;
         justCalculated = true;
         lastExpression = record.expression;
+        percentApplied = false;
         hasUserInteracted = true;
         clockDisplay.innerHTML = '';
         updateDisplay();
