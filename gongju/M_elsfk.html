@@ -87,24 +87,6 @@
             overflow: hidden;
         }
 
-        /* 顶部图标（保留原样） */
-        .top-bar {
-            display: flex;
-            justify-content: flex-end;
-            gap: 12px;
-            padding-bottom: 4px;
-            color: #f0f0f0;
-            font-size: 18px;
-            font-weight: bold;
-            flex-shrink: 0;
-            margin-top: -5px;
-            margin-right: 5px;
-        }
-        .top-icon {
-            cursor: pointer;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-        }
-
         /* 标题 */
         .title-area {
             text-align: center;
@@ -112,7 +94,7 @@
             font-size: 19px;
             font-weight: 900;
             letter-spacing: 2px;
-            margin: 8px 0 12px 0;
+            margin: 12px 0 12px 0;
             text-shadow: 0 1px 0 rgba(255,255,255,0.3);
             display: flex;
             align-items: center;
@@ -127,7 +109,7 @@
             letter-spacing: 1px;
         }
 
-        /* 屏幕外框 */
+        /* 屏幕外框 - 缩短高度以恢复比例 */
         .screen-bezel {
             background: #1a1a1a;
             padding: 8px;
@@ -140,13 +122,13 @@
             flex-direction: column;
             width: 74%;
             margin: 0 auto;
-            height: 47vh;
-            max-height: 405px;
+            height: 42vh; /* 缩短屏幕高度 */
+            max-height: 360px; 
         }
 
-        /* 屏幕内实际内容区 */
+        /* 屏幕内实际内容区（复古米绿点阵屏） */
         .screen-inner {
-            background: #c4d0b8;
+            background-color: #c4d0b8;
             border-radius: 4px;
             padding: 5px;
             display: flex;
@@ -154,10 +136,11 @@
             flex: 1;
             position: relative;
             box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+            /* 点阵纹理 */
             background-image: 
-                linear-gradient(rgba(0,0,0,0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,0,0,0.05) 1px, transparent 1px);
-            background-size: 4px 4px;
+                linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px);
+            background-size: 3px 3px; /* 极细网格 */
             min-height: 0;
             min-width: 0;
         }
@@ -179,16 +162,15 @@
             height: 100%;
             display: block;
             image-rendering: pixelated;
-            object-fit: fill; /* 强制填满 */
+            object-fit: fill;
         }
 
-        /* 右侧信息区 */
+        /* 右侧信息区（去除分割线） */
         .right-panel {
             flex: 1.4;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            border-left: 2px solid rgba(0,0,0,0.15);
             padding-left: 6px;
             min-width: 0;
         }
@@ -196,6 +178,7 @@
         .info-block {
             display: flex;
             flex-direction: column;
+            position: relative;
         }
         .info-label {
             font-size: 8px;
@@ -204,17 +187,26 @@
             letter-spacing: 0.5px;
             margin-bottom: 1px;
         }
+        
+        /* 数字残影特效 */
         .info-value {
             font-size: 14px;
             font-weight: 900;
             color: #111;
             letter-spacing: 0.5px;
             font-family: 'Share Tech Mono', monospace;
-            text-shadow: 1px 1px 0 rgba(255,255,255,0.4);
             line-height: 1.1;
+            /* 利用多重阴影模拟液晶残影 */
+            text-shadow: 
+                2px 2px 0 rgba(17, 17, 17, 0.15),
+                4px 4px 0 rgba(17, 17, 17, 0.05),
+                0 0 1px rgba(255,255,255,0.5);
         }
         .info-value.dim {
             color: #666;
+            text-shadow: 
+                2px 2px 0 rgba(102, 102, 102, 0.15),
+                4px 4px 0 rgba(102, 102, 102, 0.05);
         }
 
         .next-preview {
@@ -241,7 +233,7 @@
             margin-top: auto;
         }
 
-        /* 屏幕遮罩层（半透明绿色） */
+        /* 屏幕遮罩层 */
         .screen-overlay {
             position: absolute;
             inset: 0;
@@ -282,32 +274,34 @@
             50% { opacity: 0; }
         }
 
-        /* ===== 5号电池质感装饰条 ===== */
+        /* ===== 5号电池凸起质感装饰条 ===== */
         .deco-strip {
-            height: 20px;
-            margin: 14px 12px; /* 左右内缩，上下留白 */
-            border-radius: 10px; /* 胶囊状 */
+            height: 22px;
+            margin: 15px 14px; /* 左右内缩，上下留白 */
+            border-radius: 11px; /* 胶囊状 */
             position: relative;
             flex-shrink: 0;
-            /* 圆柱体高光与暗部渐变 */
+            /* 模拟横置圆柱体的高光和暗部 */
             background: linear-gradient(to bottom, 
-                rgba(255,255,255,0.1) 0%, 
-                rgba(255,255,255,0.95) 40%, 
-                rgba(255,255,255,0.95) 60%, 
-                rgba(0,0,0,0.2) 100%
+                rgba(255,255,255,0.2) 0%, 
+                rgba(255,255,255,0.95) 35%, 
+                rgba(255,255,255,1) 50%, 
+                rgba(255,255,255,0.7) 65%, 
+                rgba(0,0,0,0.1) 100%
             ), 
             linear-gradient(to right, 
                 var(--shell-bg) 0%, 
-                rgba(255,255,255,0.8) 15%, 
+                rgba(255,255,255,0.85) 12%, 
                 rgba(255,255,255,1) 50%, 
-                rgba(255,255,255,0.8) 85%, 
+                rgba(255,255,255,0.85) 88%, 
                 var(--shell-bg) 100%
             );
-            /* 立体凸起阴影 */
+            /* 增强立体感：底部深红投影、顶部极细描边、底部暗边 */
             box-shadow: 
-                0 6px 8px rgba(0,0,0,0.3), /* 底部外投影 */
-                inset 0 1px 1px rgba(255,255,255,0.8), /* 顶部极细高光 */
-                inset 0 -2px 4px rgba(0,0,0,0.2); /* 底部内暗角 */
+                0 8px 12px rgba(0,0,0,0.4), 
+                0 2px 4px rgba(0,0,0,0.3),
+                inset 0 1px 1px rgba(255,255,255,1),
+                inset 0 -2px 4px rgba(0,0,0,0.3);
         }
 
         /* ============ 底部控制区 ============ */
@@ -329,7 +323,6 @@
             position: relative;
         }
         
-        /* 保持之前的聚拢和尺寸（第6条不改了） */
         .d-pad {
             display: grid;
             grid-template-columns: 54px 54px 54px;
@@ -339,7 +332,7 @@
             margin: -3px;
         }
         
-        /* 真实塑料按键效果（无白线） */
+        /* 去除白线，增强真实立体感 */
         .d-btn {
             width: 52px;
             height: 52px;
@@ -348,24 +341,22 @@
             cursor: pointer;
             margin: 1px;
             position: relative;
-            border: none; /* 移除默认边框 */
-            /* 移除白线，加入上方弧形高光 */
+            border: none;
             box-shadow: 
-                0 0 0 3px var(--hole-color), 
-                inset 0 4px 6px var(--btn-highlight), 
-                inset 0 -4px 6px rgba(0,0,0,0.4), 
-                0 4px 6px rgba(0,0,0,0.4); 
+                0 0 0 4px var(--hole-color), /* 深孔洞 */
+                inset 0 6px 8px var(--btn-highlight), /* 弧形高光 */
+                inset 0 -5px 8px rgba(0,0,0,0.5), /* 底部深暗部 */
+                0 5px 8px rgba(0,0,0,0.4); /* 落地投影 */
             transition: transform 0.05s, box-shadow 0.05s;
             touch-action: manipulation;
             color: transparent;
         }
         
-        /* 按下效果 */
         .d-btn:active, .d-btn.active {
             transform: translateY(2px);
             box-shadow: 
                 0 0 0 2px var(--hole-color),
-                inset 0 1px 2px rgba(255,255,255,0.1),
+                inset 0 2px 3px rgba(255,255,255,0.1),
                 inset 0 -2px 4px rgba(0,0,0,0.6),
                 0 2px 4px rgba(0,0,0,0.4);
         }
@@ -375,7 +366,6 @@
         .d-right { grid-column: 3; grid-row: 2; }
         .d-down { grid-column: 2; grid-row: 3; }
         
-        /* 中间标志保留原样（第7条不改） */
         .d-center {
             grid-column: 2; grid-row: 2;
             display: flex; justify-content: center; align-items: center;
@@ -383,7 +373,7 @@
             z-index: 10;
         }
         
-        /* 方向键旁的文字提示（精准定位） */
+        /* 方向键文字精准定位 */
         .hint-text {
             position: absolute;
             font-size: 8px;
@@ -394,14 +384,10 @@
             pointer-events: none;
             white-space: nowrap;
         }
-        /* 上键：右侧 */
-        .hint-up { top: 10px; left: 110px; text-align: left; }
-        /* 下键：正下方 */
-        .hint-down { bottom: -35px; left: 50%; transform: translateX(-50%); }
-        /* 左键：左侧偏下 */
-        .hint-left { top: 68px; left: -45px; text-align: right; }
-        /* 右键：右侧偏下 */
-        .hint-right { top: 68px; right: -48px; text-align: left; }
+        .hint-up { top: 12px; left: 115px; text-align: left; }
+        .hint-down { bottom: -32px; left: 50%; transform: translateX(-50%); }
+        .hint-left { top: 70px; left: -42px; text-align: right; }
+        .hint-right { top: 70px; right: -48px; text-align: left; }
 
         /* --- 右侧：功能按钮 + 旋转键 --- */
         .right-controls {
@@ -411,10 +397,9 @@
             margin-right: 2px;
         }
 
-        /* 功能按钮排 */
         .top-buttons {
             display: flex;
-            gap: 8px;
+            gap: 10px;
             justify-content: center;
             margin-bottom: 25px;
             position: relative;
@@ -427,7 +412,7 @@
             gap: 3px;
             position: relative;
         }
-        /* 小按钮文字：紧凑单行/双行 */
+        
         .sm-btn-label {
             position: absolute;
             top: 30px; 
@@ -440,7 +425,7 @@
             white-space: nowrap;
         }
         
-        /* 小按钮：彻底去掉白线 */
+        /* 去除白线 */
         .sm-btn {
             width: 22px;
             height: 22px;
@@ -450,9 +435,9 @@
             transition: transform 0.05s, box-shadow 0.05s;
             box-shadow: 
                 0 0 0 3px var(--hole-color), 
-                inset 0 2px 3px var(--btn-highlight),
-                inset 0 -3px 4px rgba(0,0,0,0.4),
-                0 3px 4px rgba(0,0,0,0.4);
+                inset 0 3px 4px var(--btn-highlight),
+                inset 0 -3px 5px rgba(0,0,0,0.5),
+                0 3px 5px rgba(0,0,0,0.4);
         }
         .sm-btn:active {
             transform: translateY(1px);
@@ -464,7 +449,6 @@
         .sm-btn.red { background: linear-gradient(135deg, #ff7a7a, #d13b3b); }
         .sm-btn.green { background: linear-gradient(135deg, #8aff8a, #44b344); }
 
-        /* 旋转大按钮：彻底去掉白线 */
         .action-btn-group {
             display: flex;
             flex-direction: column;
@@ -472,6 +456,7 @@
             position: relative;
         }
         
+        /* 去除白线 */
         .big-btn {
             width: 110px;
             height: 110px;
@@ -481,23 +466,23 @@
             border: none;
             transition: transform 0.05s, box-shadow 0.05s;
             box-shadow: 
-                0 0 0 4px var(--hole-color), 
-                inset 0 4px 6px var(--btn-highlight),
-                inset 0 -6px 10px rgba(0,0,0,0.4),
-                0 6px 8px rgba(0,0,0,0.4);
+                0 0 0 5px var(--hole-color), 
+                inset 0 8px 10px var(--btn-highlight),
+                inset 0 -8px 12px rgba(0,0,0,0.5),
+                0 8px 12px rgba(0,0,0,0.4);
         }
         .big-btn:active, .big-btn.active {
             transform: translateY(3px);
             box-shadow: 
                 0 0 0 3px var(--hole-color),
                 inset 0 2px 3px rgba(255,255,255,0.1),
-                inset 0 -2px 4px rgba(0,0,0,0.6),
-                0 3px 4px rgba(0,0,0,0.4);
+                inset 0 -3px 5px rgba(0,0,0,0.6),
+                0 4px 6px rgba(0,0,0,0.4);
         }
         
         .big-btn-label {
             position: absolute;
-            top: 125px;
+            top: 128px;
             font-size: 10px;
             font-weight: bold;
             color: #222;
@@ -668,7 +653,7 @@
 
         /* 小屏适配 */
         @media (max-height: 750px) {
-            .screen-bezel { height: 43vh; max-height: 360px; width: 72%; }
+            .screen-bezel { height: 38vh; max-height: 320px; width: 72%; }
             .controls-area { min-height: 190px; }
             .d-pad {
                 grid-template-columns: 46px 46px 46px;
@@ -678,14 +663,14 @@
             .d-btn { width: 44px; height: 44px; }
             .big-btn { width: 90px; height: 90px; }
             .big-btn-label { top: 105px; }
-            .hint-up { top: 5px; left: 95px; }
-            .hint-down { bottom: -30px; }
-            .hint-left { top: 55px; left: -40px; }
-            .hint-right { top: 55px; right: -42px; }
+            .hint-up { top: 8px; left: 95px; }
+            .hint-down { bottom: -28px; }
+            .hint-left { top: 58px; left: -38px; }
+            .hint-right { top: 58px; right: -42px; }
         }
 
         @media (max-height: 650px) {
-            .screen-bezel { height: 41vh; max-height: 315px; width: 70%; }
+            .screen-bezel { height: 35vh; max-height: 280px; width: 70%; }
             .controls-area { min-height: 160px; }
             .d-pad {
                 grid-template-columns: 40px 40px 40px;
@@ -697,10 +682,10 @@
             .big-btn-label { top: 95px; }
             .sm-btn { width: 18px; height: 18px; }
             .sm-btn-label { top: 24px; font-size: 6px; }
-            .hint-up { top: 0px; left: 80px; }
-            .hint-down { bottom: -25px; }
-            .hint-left { top: 45px; left: -35px; }
-            .hint-right { top: 45px; right: -38px; }
+            .hint-up { top: 4px; left: 80px; }
+            .hint-down { bottom: -24px; }
+            .hint-left { top: 48px; left: -32px; }
+            .hint-right { top: 48px; right: -35px; }
             .deco-strip { height: 16px; margin: 10px 12px; }
         }
     </style>
@@ -709,12 +694,7 @@
 
 <div class="handheld theme-red" id="handheld">
     
-    <!-- 顶部图标（保留） -->
-    <div class="top-bar">
-        <span class="top-icon">♡</span>
-        <span class="top-icon">[+]</span>
-        <span class="top-icon">🔍</span>
-    </div>
+    <!-- 删除了顶部图标 -->
 
     <div class="title-area">BRICK GAME</div>
 
@@ -757,7 +737,7 @@
         </div>
     </div>
 
-    <!-- 新版 5 号电池装饰条 -->
+    <!-- 5号电池装饰条 -->
     <div class="deco-strip"></div>
 
     <div class="controls-area">
@@ -766,11 +746,11 @@
             <div class="d-pad">
                 <div class="d-btn d-up" id="btnUp"></div>
                 <div class="d-btn d-left" id="btnLeft"></div>
-                <div class="d-center">+</div> <!-- 保留原样 -->
+                <div class="d-center">+</div>
                 <div class="d-btn d-right" id="btnRight"></div>
                 <div class="d-btn d-down" id="btnDown"></div>
                 
-                <!-- 精准定位的文字 -->
+                <!-- 文字定位 -->
                 <div class="hint-text hint-up">QUICK<br>LEVELS+</div>
                 <div class="hint-text hint-down">DOWN<br>LEVELS-</div>
                 <div class="hint-text hint-left">LEFT<br>SPEED-</div>
@@ -1303,19 +1283,8 @@
     function drawAll() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
-        // 绘制深绿底色（LCD质感）
-        ctx.fillStyle = '#c4d0b8'; 
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 绘制浅色网格线
-        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= COLS; i++) {
-            ctx.beginPath(); ctx.moveTo(i * BLOCK_SIZE, 0); ctx.lineTo(i * BLOCK_SIZE, canvas.height); ctx.stroke();
-        }
-        for (let i = 0; i <= ROWS; i++) {
-            ctx.beginPath(); ctx.moveTo(0, i * BLOCK_SIZE); ctx.lineTo(canvas.width, i * BLOCK_SIZE); ctx.stroke();
-        }
+        // 透明背景，让底层 CSS 网格透出来
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         for (let r = 0; r < ROWS; r++) {
             for (let c = 0; c < COLS; c++) {
@@ -1341,18 +1310,22 @@
         drawNext();
     }
 
-    // 完全贴边的空心网格方块
+    // 空心/网格双层嵌套方块
     function drawBlock(context, col, row, size, isCurrent) {
         const x = col * size;
         const y = row * size;
         
-        // 填充黑色实心块
+        // 外圈黑色粗边框
         context.fillStyle = '#111';
         context.fillRect(x, y, size, size);
         
-        // 内部空心方框，形成网格感
+        // 内部空心透底
         if (size > 10) {
-            context.strokeStyle = isCurrent ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.15)';
+            context.fillStyle = 'rgba(196, 208, 184, 0.9)'; // 接近底色
+            context.fillRect(x + 3, y + 3, size - 6, size - 6);
+            
+            // 内部再画一个小黑框，增加立体网格感
+            context.strokeStyle = '#111';
             context.lineWidth = 2;
             context.strokeRect(x + 4, y + 4, size - 8, size - 8);
         }
@@ -1376,9 +1349,11 @@
                     const y = offsetY + r * size;
                     nextCtx.fillStyle = '#111';
                     nextCtx.fillRect(x, y, size, size);
-                    nextCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+                    nextCtx.fillStyle = 'rgba(196, 208, 184, 0.9)';
+                    nextCtx.fillRect(x + 2, y + 2, size - 4, size - 4);
+                    nextCtx.strokeStyle = '#111';
                     nextCtx.lineWidth = 1;
-                    nextCtx.strokeRect(x + 2, y + 2, size - 4, size - 4);
+                    nextCtx.strokeRect(x + 3, y + 3, size - 6, size - 6);
                 }
             }
         }
