@@ -432,6 +432,9 @@
     let selectedVoice = null;
     let speechUnlocked = false;
     let voiceLoadRetry = null;
+    let voiceReady = false;          // 语音已就绪缓存，避免每次轮询
+    let lastSpeakTime = 0;
+    let speakTimer = null;
 
     const FEMALE_KEYS = [
         'xiaoxiao','xiaoyi','xiaomo','xiaoxuan','xiaomeng','xiaorui','xiaohan',
@@ -482,7 +485,10 @@
         if (!synth) return;
         voices = synth.getVoices();
         voiceSupported = voices.length > 0;
-        if (voiceSupported) refreshVoiceSelection();
+        if (voiceSupported) {
+            if (voices.some(isChineseVoice)) voiceReady = true;
+            refreshVoiceSelection();
+        }
     }
 
     if (synth) {
@@ -495,20 +501,38 @@
 
     function unlockSpeech() {
         if (!synth) return;
-        speechUnlocked = true;
         getAudioCtx();
         voices = synth.getVoices();
-        if (voices.length > 0) refreshVoiceSelection();
+        if (voices.length > 0 && voices.some(isChineseVoice)) {
+            voiceReady = true;
+            refreshVoiceSelection();
+        }
+
+        // 安卓解锁：首次必须在用户手势同步调用栈内 speak 一次
+        if (!speechUnlocked) {
+            speechUnlocked = true;
+            try {
+                const u = new SpeechSynthesisUtterance(' ');
+                u.volume = 0;
+                u.lang = 'zh-CN';
+                u.rate = 2;
+                synth.speak(u);
+            } catch (e) {}
+        }
     }
 
     function ensureVoiceReady(callback) {
         if (!synth) return;
+        if (voiceReady) { callback(); return; }
+
         voices = synth.getVoices();
         if (voices.length > 0 && voices.some(isChineseVoice)) {
+            voiceReady = true;
             refreshVoiceSelection();
             callback();
             return;
         }
+
         let waited = 0;
         if (voiceLoadRetry) clearInterval(voiceLoadRetry);
         voiceLoadRetry = setInterval(() => {
@@ -517,11 +541,13 @@
             if (voices.length > 0 && voices.some(isChineseVoice)) {
                 clearInterval(voiceLoadRetry);
                 voiceLoadRetry = null;
+                voiceReady = true;
                 refreshVoiceSelection();
                 callback();
-            } else if (waited >= 600) {
+            } else if (waited >= 800) {
                 clearInterval(voiceLoadRetry);
                 voiceLoadRetry = null;
+                voiceReady = true;
                 refreshVoiceSelection();
                 callback();
             }
@@ -533,13 +559,19 @@
         speechUnlocked = true;
 
         ensureVoiceReady(() => {
-            try { synth.cancel(); } catch (e) {}
+            const now = Date.now();
+
+            // 连续快速按键（间隔 < 120ms）时，打断上一句，避免队列堆积
+            if (synth.speaking && now - lastSpeakTime < 120) {
+                try { synth.cancel(); } catch (e) {}
+            }
+            lastSpeakTime = now;
 
             const u = new SpeechSynthesisUtterance(text);
             u.lang = 'zh-CN';
             u.volume = 1;
-            u.pitch = 1.45;
-            u.rate  = 1.0;
+            u.pitch = 1.15;   // 降低音调，减少安卓引擎处理延迟
+            u.rate  = 1.15;   // 略微加速
             if (selectedVoice && isChineseVoice(selectedVoice)) {
                 u.voice = selectedVoice;
             }
