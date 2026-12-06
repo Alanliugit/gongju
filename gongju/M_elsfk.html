@@ -29,56 +29,44 @@
         .theme-red {
             --shell-bg: linear-gradient(135deg, #b03030, #e65c5c, #b03030);
             --shell-border: #801515;
-            --deco-bg: linear-gradient(to bottom, #d64545, #a02020, #d64545);
-            --deco-border-top: #f07c7c;
-            --deco-border-bottom: #601010;
             --btn-blue: linear-gradient(135deg, #6a9ee6, #3b6ebd);
             --hole-color: #2b0808;
+            --btn-highlight: rgba(255,255,255,0.4);
         }
         .theme-blue {
             --shell-bg: linear-gradient(135deg, #3060b0, #5c8ee6, #3060b0);
             --shell-border: #153880;
-            --deco-bg: linear-gradient(to bottom, #456fd6, #2040a0, #456fd6);
-            --deco-border-top: #7ca0f0;
-            --deco-border-bottom: #102060;
             --btn-blue: linear-gradient(135deg, #ffbb7a, #d68135);
             --hole-color: #0d1b36;
+            --btn-highlight: rgba(255,255,255,0.4);
         }
         .theme-green {
             --shell-bg: linear-gradient(135deg, #30b050, #5ce67a, #30b050);
             --shell-border: #158038;
-            --deco-bg: linear-gradient(to bottom, #45d665, #20a040, #45d665);
-            --deco-border-top: #7cf09c;
-            --deco-border-bottom: #106020;
             --btn-blue: linear-gradient(135deg, #ff7a7a, #d14242);
             --hole-color: #081f0d;
+            --btn-highlight: rgba(255,255,255,0.4);
         }
         .theme-purple {
             --shell-bg: linear-gradient(135deg, #8030b0, #b05ce6, #8030b0);
             --shell-border: #581580;
-            --deco-bg: linear-gradient(to bottom, #a045d6, #7020a0, #a045d6);
-            --deco-border-top: #d67cf0;
-            --deco-border-bottom: #401060;
             --btn-blue: linear-gradient(135deg, #6affc0, #2fa773);
             --hole-color: #1c082c;
+            --btn-highlight: rgba(255,255,255,0.4);
         }
         .theme-gold {
             --shell-bg: linear-gradient(135deg, #b08a30, #e6c05c, #b08a30);
             --shell-border: #806515;
-            --deco-bg: linear-gradient(to bottom, #d6a845, #a08020, #d6a845);
-            --deco-border-top: #f0d67c;
-            --deco-border-bottom: #604a10;
             --btn-blue: linear-gradient(135deg, #6a9ee6, #3b6ebd);
             --hole-color: #291e06;
+            --btn-highlight: rgba(255,255,255,0.4);
         }
         .theme-dark {
             --shell-bg: linear-gradient(135deg, #222, #444, #222);
             --shell-border: #111;
-            --deco-bg: linear-gradient(to bottom, #333, #1a1a1a, #333);
-            --deco-border-top: #555;
-            --deco-border-bottom: #000;
             --btn-blue: linear-gradient(135deg, #666, #333);
             --hole-color: #000;
+            --btn-highlight: rgba(255,255,255,0.2);
         }
 
         /* 掌机外壳 */
@@ -99,6 +87,24 @@
             overflow: hidden;
         }
 
+        /* 顶部图标（保留原样） */
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            padding-bottom: 4px;
+            color: #f0f0f0;
+            font-size: 18px;
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-top: -5px;
+            margin-right: 5px;
+        }
+        .top-icon {
+            cursor: pointer;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
         /* 标题 */
         .title-area {
             text-align: center;
@@ -106,7 +112,7 @@
             font-size: 19px;
             font-weight: 900;
             letter-spacing: 2px;
-            margin-bottom: 8px;
+            margin: 8px 0 12px 0;
             text-shadow: 0 1px 0 rgba(255,255,255,0.3);
             display: flex;
             align-items: center;
@@ -133,7 +139,7 @@
             display: flex;
             flex-direction: column;
             width: 74%;
-            margin: 0 auto 6px auto;
+            margin: 0 auto;
             height: 47vh;
             max-height: 405px;
         }
@@ -169,12 +175,11 @@
         }
         
         canvas#gameCanvas {
-            height: 100%;
             width: 100%;
-            max-width: 100%;
+            height: 100%;
             display: block;
             image-rendering: pixelated;
-            object-fit: contain;
+            object-fit: fill; /* 强制填满 */
         }
 
         /* 右侧信息区 */
@@ -184,7 +189,7 @@
             flex-direction: column;
             justify-content: space-between;
             border-left: 2px solid rgba(0,0,0,0.15);
-            padding-left: 4px;
+            padding-left: 6px;
             min-width: 0;
         }
 
@@ -236,11 +241,11 @@
             margin-top: auto;
         }
 
-        /* 屏幕遮罩层 */
+        /* 屏幕遮罩层（半透明绿色） */
         .screen-overlay {
             position: absolute;
             inset: 0;
-            background: rgba(196, 208, 184, 0.85);
+            background: rgba(196, 208, 184, 0.85); 
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -250,10 +255,10 @@
             text-align: center;
             transition: opacity 0.3s;
             border-radius: 4px;
+            pointer-events: none;
         }
         .screen-overlay.hidden {
             opacity: 0;
-            pointer-events: none;
         }
         .overlay-title {
             font-size: 20px;
@@ -277,47 +282,41 @@
             50% { opacity: 0; }
         }
 
-        /* 仿真电池仓装饰条 */
+        /* ===== 5号电池质感装饰条 ===== */
         .deco-strip {
-            height: 26px;
-            margin: 0 -14px 6px -14px;
-            background: var(--deco-bg);
-            box-shadow: 
-                inset 0 6px 10px rgba(255,255,255,0.3),
-                inset 0 -8px 12px rgba(0,0,0,0.4),
-                0 6px 8px rgba(0,0,0,0.4),
-                0 -2px 4px rgba(0,0,0,0.2);
-            border-top: 3px solid var(--deco-border-top);
-            border-bottom: 4px solid var(--deco-border-bottom);
+            height: 20px;
+            margin: 14px 12px; /* 左右内缩，上下留白 */
+            border-radius: 10px; /* 胶囊状 */
             position: relative;
             flex-shrink: 0;
-            transition: background 0.3s;
-            background-image: 
-                linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.1) 50%, transparent 60%),
-                var(--deco-bg);
+            /* 圆柱体高光与暗部渐变 */
+            background: linear-gradient(to bottom, 
+                rgba(255,255,255,0.1) 0%, 
+                rgba(255,255,255,0.95) 40%, 
+                rgba(255,255,255,0.95) 60%, 
+                rgba(0,0,0,0.2) 100%
+            ), 
+            linear-gradient(to right, 
+                var(--shell-bg) 0%, 
+                rgba(255,255,255,0.8) 15%, 
+                rgba(255,255,255,1) 50%, 
+                rgba(255,255,255,0.8) 85%, 
+                var(--shell-bg) 100%
+            );
+            /* 立体凸起阴影 */
+            box-shadow: 
+                0 6px 8px rgba(0,0,0,0.3), /* 底部外投影 */
+                inset 0 1px 1px rgba(255,255,255,0.8), /* 顶部极细高光 */
+                inset 0 -2px 4px rgba(0,0,0,0.2); /* 底部内暗角 */
         }
-        .deco-strip::before, .deco-strip::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            width: 8px;
-            height: 8px;
-            background: rgba(0,0,0,0.25);
-            border-radius: 50%;
-            transform: translateY(-50%);
-            box-shadow: inset 0 2px 3px rgba(0,0,0,0.4), 0 1px 1px rgba(255,255,255,0.3);
-        }
-        .deco-strip::before { left: 8px; }
-        .deco-strip::after { right: 8px; }
 
         /* ============ 底部控制区 ============ */
         .controls-area {
-            flex: 0 0 auto; 
+            flex: 1; 
             display: flex;
             align-items: center; 
             justify-content: space-between;
             padding: 0 4px;
-            margin-top: 5px; 
             min-height: 220px; 
         }
 
@@ -327,19 +326,20 @@
             flex-direction: column;
             align-items: center;
             margin-left: 2px;
+            position: relative;
         }
         
-        /* 向内聚拢 */
+        /* 保持之前的聚拢和尺寸（第6条不改了） */
         .d-pad {
             display: grid;
             grid-template-columns: 54px 54px 54px;
             grid-template-rows: 54px 54px 54px;
             gap: 0px;
             position: relative;
-            margin: -8px; /* 进一步聚拢 */
+            margin: -3px;
         }
         
-        /* 真实塑料按键效果 */
+        /* 真实塑料按键效果（无白线） */
         .d-btn {
             width: 52px;
             height: 52px;
@@ -348,23 +348,26 @@
             cursor: pointer;
             margin: 1px;
             position: relative;
+            border: none; /* 移除默认边框 */
+            /* 移除白线，加入上方弧形高光 */
             box-shadow: 
-                0 0 0 2px var(--hole-color),
-                inset 0 -4px 6px rgba(0,0,0,0.4),
-                0 3px 4px rgba(0,0,0,0.4);
-            transition: transform 0.05s, box-shadow 0.05s, background 0.3s;
+                0 0 0 3px var(--hole-color), 
+                inset 0 4px 6px var(--btn-highlight), 
+                inset 0 -4px 6px rgba(0,0,0,0.4), 
+                0 4px 6px rgba(0,0,0,0.4); 
+            transition: transform 0.05s, box-shadow 0.05s;
             touch-action: manipulation;
             color: transparent;
         }
         
-        /* 按下时：向内凹陷，阴影变小 */
+        /* 按下效果 */
         .d-btn:active, .d-btn.active {
             transform: translateY(2px);
             box-shadow: 
-                0 0 0 1px var(--hole-color),
-                inset 0 1px 1px rgba(255,255,255,0.1),
-                inset 0 -1px 2px rgba(0,0,0,0.6),
-                0 1px 2px rgba(0,0,0,0.4);
+                0 0 0 2px var(--hole-color),
+                inset 0 1px 2px rgba(255,255,255,0.1),
+                inset 0 -2px 4px rgba(0,0,0,0.6),
+                0 2px 4px rgba(0,0,0,0.4);
         }
 
         .d-up { grid-column: 2; grid-row: 1; }
@@ -372,22 +375,33 @@
         .d-right { grid-column: 3; grid-row: 2; }
         .d-down { grid-column: 2; grid-row: 3; }
         
-        /* 中间的方向符号 */
+        /* 中间标志保留原样（第7条不改） */
         .d-center {
             grid-column: 2; grid-row: 2;
-            display: flex; 
-            justify-content: center; 
-            align-items: center;
-            position: relative;
+            display: flex; justify-content: center; align-items: center;
+            color: #222; font-size: 18px; font-weight: bold;
             z-index: 10;
         }
-        .d-center::before {
-            content: '▲▼◀▶';
-            font-size: 10px;
-            letter-spacing: -2px;
-            color: #222;
+        
+        /* 方向键旁的文字提示（精准定位） */
+        .hint-text {
+            position: absolute;
+            font-size: 8px;
             font-weight: bold;
+            color: #222;
+            text-align: center;
+            line-height: 1.2;
+            pointer-events: none;
+            white-space: nowrap;
         }
+        /* 上键：右侧 */
+        .hint-up { top: 10px; left: 110px; text-align: left; }
+        /* 下键：正下方 */
+        .hint-down { bottom: -35px; left: 50%; transform: translateX(-50%); }
+        /* 左键：左侧偏下 */
+        .hint-left { top: 68px; left: -45px; text-align: right; }
+        /* 右键：右侧偏下 */
+        .hint-right { top: 68px; right: -48px; text-align: left; }
 
         /* --- 右侧：功能按钮 + 旋转键 --- */
         .right-controls {
@@ -400,90 +414,97 @@
         /* 功能按钮排 */
         .top-buttons {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             justify-content: center;
-            margin-bottom: 12px;
-            order: 1;
-            padding-left: 6px; 
+            margin-bottom: 25px;
+            position: relative;
+            z-index: 10;
         }
         .sm-btn-wrapper {
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 3px;
+            position: relative;
         }
+        /* 小按钮文字：紧凑单行/双行 */
         .sm-btn-label {
-            font-size: 6px;
+            position: absolute;
+            top: 30px; 
+            font-size: 7px;
             color: #222;
             font-weight: bold;
             letter-spacing: 0.5px;
             text-align: center;
-            line-height: 1.2;
+            line-height: 1.1;
+            white-space: nowrap;
         }
         
-        /* 小按钮：去掉了顶部白色高光 */
+        /* 小按钮：彻底去掉白线 */
         .sm-btn {
             width: 22px;
             height: 22px;
             border-radius: 50%;
             cursor: pointer;
+            border: none;
             transition: transform 0.05s, box-shadow 0.05s;
             box-shadow: 
-                0 0 0 2px var(--hole-color), 
+                0 0 0 3px var(--hole-color), 
+                inset 0 2px 3px var(--btn-highlight),
                 inset 0 -3px 4px rgba(0,0,0,0.4),
-                0 2px 3px rgba(0,0,0,0.4);
+                0 3px 4px rgba(0,0,0,0.4);
         }
         .sm-btn:active {
             transform: translateY(1px);
             box-shadow: 
-                0 0 0 1px var(--hole-color),
+                0 0 0 2px var(--hole-color),
                 inset 0 1px 1px rgba(255,255,255,0.1),
-                inset 0 -1px 2px rgba(0,0,0,0.6),
-                0 1px 1px rgba(0,0,0,0.4);
+                inset 0 -1px 2px rgba(0,0,0,0.6);
         }
         .sm-btn.red { background: linear-gradient(135deg, #ff7a7a, #d13b3b); }
         .sm-btn.green { background: linear-gradient(135deg, #8aff8a, #44b344); }
 
-        /* 旋转大按钮：去掉了顶部白色高光 */
+        /* 旋转大按钮：彻底去掉白线 */
         .action-btn-group {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 4px;
-            order: 2;
+            position: relative;
         }
         
         .big-btn {
-            width: 100px;
-            height: 100px;
+            width: 110px;
+            height: 110px;
             background: var(--btn-blue);
             border-radius: 50%;
             cursor: pointer;
-            transition: transform 0.05s, box-shadow 0.05s, background 0.3s;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            color: transparent;
-            touch-action: manipulation;
+            border: none;
+            transition: transform 0.05s, box-shadow 0.05s;
             box-shadow: 
-                0 0 0 3px var(--hole-color), 
+                0 0 0 4px var(--hole-color), 
+                inset 0 4px 6px var(--btn-highlight),
                 inset 0 -6px 10px rgba(0,0,0,0.4),
-                0 5px 8px rgba(0,0,0,0.4);
+                0 6px 8px rgba(0,0,0,0.4);
         }
         .big-btn:active, .big-btn.active {
             transform: translateY(3px);
             box-shadow: 
-                0 0 0 2px var(--hole-color),
-                inset 0 1px 2px rgba(255,255,255,0.1),
+                0 0 0 3px var(--hole-color),
+                inset 0 2px 3px rgba(255,255,255,0.1),
                 inset 0 -2px 4px rgba(0,0,0,0.6),
-                0 2px 3px rgba(0,0,0,0.4);
+                0 3px 4px rgba(0,0,0,0.4);
         }
+        
         .big-btn-label {
-            font-size: 9px;
+            position: absolute;
+            top: 125px;
+            font-size: 10px;
             font-weight: bold;
             color: #222;
             letter-spacing: 1px;
             text-align: center;
+            line-height: 1.2;
+            white-space: nowrap;
         }
 
         /* ===== 弹窗系统 ===== */
@@ -648,27 +669,39 @@
         /* 小屏适配 */
         @media (max-height: 750px) {
             .screen-bezel { height: 43vh; max-height: 360px; width: 72%; }
-            .controls-area { min-height: 190px; margin-top: 0; }
+            .controls-area { min-height: 190px; }
             .d-pad {
-                grid-template-columns: 50px 50px 50px;
-                grid-template-rows: 50px 50px 50px;
-                margin: -6px;
+                grid-template-columns: 46px 46px 46px;
+                grid-template-rows: 46px 46px 46px;
+                margin: -3px;
             }
-            .d-btn { width: 48px; height: 48px; margin: 1px; }
+            .d-btn { width: 44px; height: 44px; }
             .big-btn { width: 90px; height: 90px; }
+            .big-btn-label { top: 105px; }
+            .hint-up { top: 5px; left: 95px; }
+            .hint-down { bottom: -30px; }
+            .hint-left { top: 55px; left: -40px; }
+            .hint-right { top: 55px; right: -42px; }
         }
 
         @media (max-height: 650px) {
             .screen-bezel { height: 41vh; max-height: 315px; width: 70%; }
             .controls-area { min-height: 160px; }
             .d-pad {
-                grid-template-columns: 44px 44px 44px;
-                grid-template-rows: 44px 44px 44px;
-                margin: -4px;
+                grid-template-columns: 40px 40px 40px;
+                grid-template-rows: 40px 40px 40px;
+                margin: -3px;
             }
-            .d-btn { width: 42px; height: 42px; margin: 1px; }
+            .d-btn { width: 38px; height: 38px; }
             .big-btn { width: 80px; height: 80px; }
-            .deco-strip { height: 20px; }
+            .big-btn-label { top: 95px; }
+            .sm-btn { width: 18px; height: 18px; }
+            .sm-btn-label { top: 24px; font-size: 6px; }
+            .hint-up { top: 0px; left: 80px; }
+            .hint-down { bottom: -25px; }
+            .hint-left { top: 45px; left: -35px; }
+            .hint-right { top: 45px; right: -38px; }
+            .deco-strip { height: 16px; margin: 10px 12px; }
         }
     </style>
 </head>
@@ -676,6 +709,13 @@
 
 <div class="handheld theme-red" id="handheld">
     
+    <!-- 顶部图标（保留） -->
+    <div class="top-bar">
+        <span class="top-icon">♡</span>
+        <span class="top-icon">[+]</span>
+        <span class="top-icon">🔍</span>
+    </div>
+
     <div class="title-area">BRICK GAME</div>
 
     <div class="screen-bezel">
@@ -717,6 +757,7 @@
         </div>
     </div>
 
+    <!-- 新版 5 号电池装饰条 -->
     <div class="deco-strip"></div>
 
     <div class="controls-area">
@@ -725,9 +766,15 @@
             <div class="d-pad">
                 <div class="d-btn d-up" id="btnUp"></div>
                 <div class="d-btn d-left" id="btnLeft"></div>
-                <div class="d-center"></div>
+                <div class="d-center">+</div> <!-- 保留原样 -->
                 <div class="d-btn d-right" id="btnRight"></div>
                 <div class="d-btn d-down" id="btnDown"></div>
+                
+                <!-- 精准定位的文字 -->
+                <div class="hint-text hint-up">QUICK<br>LEVELS+</div>
+                <div class="hint-text hint-down">DOWN<br>LEVELS-</div>
+                <div class="hint-text hint-left">LEFT<br>SPEED-</div>
+                <div class="hint-text hint-right">RIGHT<br>SPEED+</div>
             </div>
         </div>
 
@@ -1256,7 +1303,12 @@
     function drawAll() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
-        ctx.strokeStyle = 'rgba(0,0,0,0.05)';
+        // 绘制深绿底色（LCD质感）
+        ctx.fillStyle = '#c4d0b8'; 
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 绘制浅色网格线
+        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
         ctx.lineWidth = 1;
         for (let i = 0; i <= COLS; i++) {
             ctx.beginPath(); ctx.moveTo(i * BLOCK_SIZE, 0); ctx.lineTo(i * BLOCK_SIZE, canvas.height); ctx.stroke();
@@ -1289,16 +1341,16 @@
         drawNext();
     }
 
-    // 修改后的绘制逻辑，去除了缝隙，并改为空心/网格质感
+    // 完全贴边的空心网格方块
     function drawBlock(context, col, row, size, isCurrent) {
         const x = col * size;
         const y = row * size;
         
-        // 填充黑色实心底
+        // 填充黑色实心块
         context.fillStyle = '#111';
         context.fillRect(x, y, size, size);
         
-        // 内部绘制空心方框（网格感）
+        // 内部空心方框，形成网格感
         if (size > 10) {
             context.strokeStyle = isCurrent ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.15)';
             context.lineWidth = 2;
