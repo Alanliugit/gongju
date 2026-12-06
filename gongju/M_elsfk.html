@@ -122,25 +122,25 @@
             flex-direction: column;
             width: 74%;
             margin: 0 auto;
-            height: 42vh; /* 缩短高度，恢复方块比例 */
+            height: 42vh; 
             max-height: 360px; 
         }
 
-        /* 屏幕内实际内容区（复古液晶点阵屏） */
+        /* 屏幕内实际内容区（透明清晰的方块大网格底纹） */
         .screen-inner {
-            background-color: #9ba886; /* 经典 LCD 灰绿底色 */
+            background-color: #9ba886; /* 液晶灰绿底色 */
             border-radius: 4px;
             padding: 5px;
             display: flex;
-            gap: 6px;
+            gap: 5px; 
             flex: 1;
             position: relative;
-            box-shadow: inset 0 0 15px rgba(0,0,0,0.3); /* 屏幕边缘凹陷暗角 */
-            /* 极细点阵网格纹理 */
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+            /* 这里用 20px 的网格，正好对应方块大小 */
             background-image: 
-                linear-gradient(rgba(0,0,0,0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0,0,0,0.08) 1px, transparent 1px);
-            background-size: 2px 2px; 
+                linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px);
+            background-size: 20px 20px; 
             min-height: 0;
             min-width: 0;
         }
@@ -165,12 +165,13 @@
             object-fit: fill;
         }
 
-        /* 右侧信息区（无分割线，完全融合） */
+        /* 右侧信息区（长方体细线条隔断） */
         .right-panel {
             flex: 1.4;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            border-left: 2px solid rgba(0, 0, 0, 0.2); /* 细长隔断线 */
             padding-left: 6px;
             min-width: 0;
         }
@@ -182,32 +183,26 @@
         }
         .info-label {
             font-size: 8px;
-            color: #2b3a25; /* 深灰绿 */
+            color: #1a2216;
             font-weight: bold;
             letter-spacing: 0.5px;
             margin-bottom: 1px;
-            text-shadow: 1px 1px 0 rgba(155, 168, 134, 0.8); /* 轻微雕刻感 */
+            text-shadow: 1px 1px 0 rgba(155, 168, 134, 0.8); 
         }
         
-        /* 数字残影特效（LCD重影感） */
+        /* 液晶字体阴影 */
         .info-value {
             font-size: 14px;
             font-weight: 900;
-            color: #1a2216; /* 深灰绿黑 */
+            color: #1a2216;
             letter-spacing: 0.5px;
             font-family: 'Share Tech Mono', monospace;
             line-height: 1.1;
-            /* 模拟液晶数字的残影/拖尾 */
-            text-shadow: 
-                2px 2px 0 rgba(26, 34, 22, 0.2),
-                4px 4px 0 rgba(26, 34, 22, 0.1),
-                0 0 1px rgba(155, 168, 134, 0.8);
+            text-shadow: 1.5px 1.5px 0 rgba(26, 34, 22, 0.2);
         }
         .info-value.dim {
             color: #55634b;
-            text-shadow: 
-                2px 2px 0 rgba(85, 99, 75, 0.2),
-                4px 4px 0 rgba(85, 99, 75, 0.1);
+            text-shadow: 1.5px 1.5px 0 rgba(85, 99, 75, 0.2);
         }
 
         .next-preview {
@@ -232,7 +227,7 @@
             font-weight: bold;
             color: #1a2216;
             margin-top: auto;
-            text-shadow: 1px 1px 0 rgba(26, 34, 22, 0.2); /* 底部图标残影 */
+            text-shadow: 1px 1px 0 rgba(26, 34, 22, 0.2); 
         }
 
         /* 屏幕遮罩层（半透明液晶感） */
@@ -373,7 +368,6 @@
             z-index: 10;
         }
         
-        /* 方向键文字精准定位 */
         .hint-text {
             position: absolute;
             font-size: 8px;
@@ -508,7 +502,7 @@
             visibility: visible;
         }
         .modal-content {
-            background: #9ba886; /* 弹窗也改用 LCD 底色 */
+            background: #9ba886; 
             width: 90%;
             max-width: 340px;
             border-radius: 8px;
@@ -963,7 +957,7 @@
         const shape = SHAPES[idx];
         return {
             matrix: shape.matrix.map(row => [...row]),
-            color: '#1a2216', // 方块颜色改为深灰绿液晶色
+            color: '#1a2216', 
             x: Math.floor((COLS - shape.matrix[0].length) / 2),
             y: 0
         };
@@ -1302,32 +1296,23 @@
         drawNext();
     }
 
-    // 绘制液晶像素方块
+    // 游戏方块：直接画深色格子，透出底下的 20px 网格
     function drawBlock(context, col, row, size, isCurrent) {
         const x = col * size;
         const y = row * size;
         
-        // 外圈深绿灰
+        // 填充深灰绿液晶色（留 1px 缝隙透出底色网格）
         context.fillStyle = '#1a2216';
-        context.fillRect(x, y, size, size);
-        
-        // 内部留空，透出底色网格，模拟未完全点亮的液晶像素
-        if (size > 10) {
-            context.fillStyle = 'rgba(155, 168, 134, 0.8)'; 
-            context.fillRect(x + 2, y + 2, size - 4, size - 4);
-            
-            // 中心再点一个深色小方块，形成经典的实心像素点
-            context.fillStyle = '#1a2216';
-            context.fillRect(x + 6, y + 6, size - 12, size - 12);
-        }
+        context.fillRect(x + 1, y + 1, size - 2, size - 2);
     }
 
+    // 右侧 NEXT 预览：方块大小和游戏里一样
     function drawNext() {
         nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
         if (!nextPiece || !gameStarted) return;
 
         const matrix = nextPiece.matrix;
-        const size = 12;
+        const size = 20; // 关键：和左边的方块一样大（20px）
         const cols = matrix[0].length;
         const rows = matrix.length;
         const offsetX = (nextCanvas.width - cols * size) / 2;
@@ -1340,13 +1325,7 @@
                     const y = offsetY + r * size;
                     
                     nextCtx.fillStyle = '#1a2216';
-                    nextCtx.fillRect(x, y, size, size);
-                    
-                    nextCtx.fillStyle = 'rgba(155, 168, 134, 0.8)';
                     nextCtx.fillRect(x + 1, y + 1, size - 2, size - 2);
-                    
-                    nextCtx.fillStyle = '#1a2216';
-                    nextCtx.fillRect(x + 4, y + 4, size - 8, size - 8);
                 }
             }
         }
