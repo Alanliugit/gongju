@@ -52,15 +52,15 @@ body { display: flex; justify-content: center; align-items: flex-start; color: #
   background: repeating-linear-gradient(90deg, #100909 0 11px, transparent 11px 18px);
 }
 
-/* 【修复】缩窄外壳宽度，让内部游戏区变大，减少两侧留白 */
+/* 【修改】高度缩减到50% */
 .screen-frame {
   position: relative;
   background: linear-gradient(135deg, #70151c, #e04a52 12%, #a51d27 88%, #70151c);
-  padding: clamp(6px, 1.5vw, 12px); border: 6px solid #130b0b;
+  padding: clamp(8px, 2vw, 15px); border: 7px solid #130b0b;
   box-shadow: inset 0 0 0 3px #f06b6e, 0 5px 8px #600d14;
-  margin: 4px auto 0; 
-  width: 98%; /* 从 94% 调到 98%，撑满两侧 */
-  flex-grow: 1; 
+  margin: auto; 
+  width: 78%; 
+  height: 50%; /* 降为50% */
   display: flex;
 }
 
@@ -68,7 +68,7 @@ body { display: flex; justify-content: center; align-items: flex-start; color: #
   background: var(--lcd); border: 3px solid #15120d;
   box-shadow: inset 0 0 0 2px #d2d9bf; padding: 6px;
   display: grid; 
-  grid-template-columns: minmax(0, 1.4fr) minmax(80px, .7fr); /* 调整左右比例，左侧游戏区更宽 */
+  grid-template-columns: minmax(0, 1.4fr) minmax(80px, .7fr);
   gap: 8px; width: 100%; height: 100%;
 }
 
@@ -93,19 +93,16 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   text-align: left; margin-top: 4px;
 }
 
-/* 数字容器：修复溢出问题，让时间完美居中 */
 .stat-value {
   display: flex; justify-content: center; align-items: center;
   width: 100%; margin-bottom: 2px; overflow: hidden; line-height: 0;
 }
 
-/* 时间加缩放，防止溢出 */
 #game-time, #beijing-time {
   transform: scale(0.8); 
   transform-origin: center center; 
 }
 
-/* 7段数码管容器：间距咬合 */
 .seven-seg {
   display: inline-flex; 
   gap: -2.5px; 
@@ -113,7 +110,6 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   vertical-align: top;
 }
 
-/* SVG 单个数字 */
 .seg-digit {
   width: 14px; 
   height: 20px; 
@@ -139,34 +135,35 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 .overlay .hint { margin-top: 22px; font-size: clamp(16px, 4vw, 20px); font-weight: bold; }
 
 .machine-shine {
-  height: clamp(20px, 4vw, 35px); margin: clamp(10px, 2vw, 20px) -10px 8px;
+  height: clamp(15px, 3vw, 25px); margin: clamp(8px, 2vw, 15px) -10px 6px;
   background: linear-gradient(180deg, #f47b80, #d83b45 35%, #9d1c26 90%);
   border-radius: 9px; box-shadow: 0 5px 10px #6c111a, inset 0 3px 8px #ff9a9d;
   flex-shrink: 0;
 }
 
+/* 红色按钮排 */
 .top-actions {
-  display: flex; justify-content: flex-end; gap: clamp(12px, 4vw, 22px);
-  align-items: flex-start; margin: 0 2% 6px; flex-shrink: 0;
+  display: flex; justify-content: flex-end; gap: clamp(6px, 2vw, 12px);
+  align-items: flex-start; margin: 0 2% 4px; flex-shrink: 0;
 }
-.action { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; min-width: 43px; }
+.action { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 8px; font-weight: bold; min-width: 28px; }
 .round {
   border-radius: 50%; border: 2px solid #65151a;
   box-shadow: inset 0 3px 5px #ffffff8a, inset 0 -5px 7px #07133b88, 0 3px 3px #560d13;
   cursor: pointer; touch-action: manipulation;
 }
 .round:active, .dpad button:active { transform: translateY(2px); filter: brightness(.9); }
-.small { width: clamp(30px, 7vw, 38px); height: clamp(30px, 7vw, 38px); }
+.small { width: clamp(20px, 4.5vw, 26px); height: clamp(20px, 4.5vw, 26px); }
 .red { background: radial-gradient(circle at 35% 25%, #ffb0a7, #e34042 50%, #9f101b); }
 .green { background: radial-gradient(circle at 35% 25%, #aaff78, #38e51b 50%, #168900); }
 .blue { background: radial-gradient(circle at 35% 25%, #a8d7ff, #438df4 55%, #1643a0); }
 
 .controls {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; padding: 0 3%;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; padding: 0 6%;
   flex-shrink: 0; margin-bottom: 4px;
 }
 .dpad {
-  width: min(100%, 170px); aspect-ratio: 1;
+  width: min(100%, 160px); aspect-ratio: 1;
   display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   justify-self: center; gap: 3px; position: relative;
 }
@@ -176,8 +173,10 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   box-shadow: inset 0 3px 5px #fff9, inset 0 -5px 7px #061b5d88, 0 4px 4px #620e16;
   min-width: 0; touch-action: none;
 }
-.dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; }
-.dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
+.dpad .up { grid-area: 1 / 2; } /* 上：瞬间落底 */
+.dpad .left { grid-area: 2 / 1; } /* 左：左移 */
+.dpad .right { grid-area: 2 / 3; } /* 右：右移 */
+.dpad .down { grid-area: 3 / 2; } /* 下：加速下落 */
 
 .rotate-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; justify-self: center; }
 .rotate { width: clamp(85px, 23vw, 110px); height: clamp(85px, 23vw, 110px); border: 3px solid #57131a; }
@@ -188,7 +187,7 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 @media(max-width: 350px) {
   .screen { gap: 4px; padding: 4px; }
   .side { gap: 2px; } .screen-frame { padding: 6px; }
-  .action { font-size: 9px; } .controls { padding: 0; }
+  .action { font-size: 8px; } .controls { padding: 0; }
 }
 </style>
 </head>
@@ -223,7 +222,6 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
           <div class="next-box"><canvas id="next"></canvas></div>
         </div>
         
-        <!-- 底部时间区域 -->
         <div style="width: 100%; display: flex; flex-direction: column; gap: 2px;">
           <div class="stat-label">GAME</div>
           <div class="stat-value" id="game-time"></div>
@@ -248,16 +246,16 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   <section class="controls">
     <div>
       <div class="dpad">
-        <button class="up" data-action="rotate" aria-label="旋转"></button>
+        <button class="up" data-action="drop" aria-label="瞬间落底"></button>
         <button class="left" data-action="left" aria-label="左移"></button>
         <button class="right" data-action="right" aria-label="右移"></button>
-        <button class="down" data-action="down" aria-label="下移"></button>
+        <button class="down" data-action="down" aria-label="加速下落"></button>
       </div>
-      <div class="control-labels"><span>LEFT<br>SPEED-</span><span>RIGHT<br>SPEED+</span><span>QUICK<br>LEVELS+</span><span>DOWN<br>LEVELS-</span></div>
+      <div class="control-labels"><span>LEFT</span><span>RIGHT</span><span>DROP</span><span>DOWN</span></div>
     </div>
     <div class="rotate-wrap">
       <button class="round blue rotate" data-action="rotate" aria-label="旋转方块"></button>
-      <div class="rotate-label">ROTATE<br>DIRECTION</div>
+      <div class="rotate-label">ROTATE</div>
     </div>
   </section>
   <div class="footer">BRICK GAME · 手机触控 / 键盘均可操作</div>
@@ -298,10 +296,8 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
         <rect class="seg-on" x="3.5" y="11" width="3" height="2" />
       </svg>`;
     }
-    
     const onSegs = SEG_MAP[char] || '';
     const getClass = (seg) => onSegs.includes(seg) ? 'seg-on' : 'seg-off';
-    
     return `
       <svg viewBox="0 0 10 18">
         <path class="${getClass('A')}" d="M1.0,0.0 L9.0,0.0 L6.4,2.8 L3.6,2.8 Z" />
@@ -318,27 +314,17 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   function renderSegment(containerId, valStr, totalLen) {
     const container = $(containerId);
     if (!container) return;
-    
     const segWrapper = document.createElement('div');
     segWrapper.className = 'seven-seg';
-    
     for (let i = 0; i < totalLen - valStr.length; i++) {
-      const d = document.createElement('div');
-      d.className = 'seg-digit';
-      d.innerHTML = createDigitSVG(' ');
-      segWrapper.appendChild(d);
+      const d = document.createElement('div'); d.className = 'seg-digit'; d.innerHTML = createDigitSVG(' '); segWrapper.appendChild(d);
     }
-    
     for (let i = 0; i < valStr.length; i++) {
-      const d = document.createElement('div');
-      d.className = 'seg-digit';
+      const d = document.createElement('div'); d.className = 'seg-digit';
       if(valStr[i] === ':') d.style.width = '6px';
-      d.innerHTML = createDigitSVG(valStr[i]);
-      segWrapper.appendChild(d);
+      d.innerHTML = createDigitSVG(valStr[i]); segWrapper.appendChild(d);
     }
-    
-    container.innerHTML = '';
-    container.appendChild(segWrapper);
+    container.innerHTML = ''; container.appendChild(segWrapper);
   }
   
   function resize() {
@@ -580,7 +566,8 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
     if (a === 'rotate') rotate();
     if (a === 'left') move(-1, 0);
     if (a === 'right') move(1, 0);
-    if (a === 'down') { if (move(0, 1)) { score++; updateStats(); } }
+    if (a === 'drop') hardDrop(); // 瞬间落底
+    if (a === 'down') { if (move(0, 1)) { score++; updateStats(); } } // 加速下落
   }
   
   document.querySelectorAll('[data-action]').forEach(b => {
