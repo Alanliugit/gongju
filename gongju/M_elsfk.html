@@ -24,12 +24,11 @@ html, body {
 
 body { display: flex; justify-content: center; align-items: flex-start; color: #100909; }
 
-/* 【修复】高度改为 100dvh，防止手机上超出一屏 */
 .machine {
   width: min(100vw, 520px); 
   height: 100dvh; 
   max-height: 100dvh;
-  padding: clamp(10px, 3vw, 20px) clamp(10px, 3vw, 20px) 15px;
+  padding: clamp(8px, 2vw, 15px) clamp(10px, 3vw, 20px) 10px;
   background: linear-gradient(110deg, #b51f2b, #d43a45 45%, #ad1d29);
   border-radius: 0 0 30px 30px;
   box-shadow: inset 0 0 25px #77101a, 0 8px 24px #35080c;
@@ -43,7 +42,7 @@ body { display: flex; justify-content: center; align-items: flex-start; color: #
 }
 
 .brand {
-  height: clamp(30px, 7vw, 50px); display: flex; align-items: center; justify-content: center;
+  height: clamp(28px, 6vw, 45px); display: flex; align-items: center; justify-content: center;
   gap: 10px; font-weight: 900; font-size: clamp(18px, 5vw, 26px);
   letter-spacing: 1px; text-shadow: 0 1px #ff8b8b; flex-shrink: 0;
 }
@@ -53,21 +52,24 @@ body { display: flex; justify-content: center; align-items: flex-start; color: #
   background: repeating-linear-gradient(90deg, #100909 0 11px, transparent 11px 18px);
 }
 
+/* 【修复】缩窄外壳宽度，让内部游戏区变大，减少两侧留白 */
 .screen-frame {
   position: relative;
   background: linear-gradient(135deg, #70151c, #e04a52 12%, #a51d27 88%, #70151c);
-  padding: clamp(8px, 2vw, 15px); border: 7px solid #130b0b;
+  padding: clamp(6px, 1.5vw, 12px); border: 6px solid #130b0b;
   box-shadow: inset 0 0 0 3px #f06b6e, 0 5px 8px #600d14;
-  margin: 5px auto 0; width: 94%;
-  flex-grow: 1; /* 占据剩余空间 */
+  margin: 4px auto 0; 
+  width: 98%; /* 从 94% 调到 98%，撑满两侧 */
+  flex-grow: 1; 
   display: flex;
 }
 
 .screen {
   background: var(--lcd); border: 3px solid #15120d;
-  box-shadow: inset 0 0 0 2px #d2d9bf; padding: 8px;
-  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(82px, .75fr);
-  gap: 10px; width: 100%; height: 100%;
+  box-shadow: inset 0 0 0 2px #d2d9bf; padding: 6px;
+  display: grid; 
+  grid-template-columns: minmax(0, 1.4fr) minmax(80px, .7fr); /* 调整左右比例，左侧游戏区更宽 */
+  gap: 8px; width: 100%; height: 100%;
 }
 
 .play-area {
@@ -80,7 +82,7 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 /* === 侧边栏区域 === */
 .side {
   display: flex; flex-direction: column; gap: 2px;
-  font-size: clamp(10px, 2.7vw, 13px); min-width: 0; padding: 0;
+  font-size: clamp(10px, 2.5vw, 12px); min-width: 0; padding: 0;
   justify-content: space-between; 
 }
 
@@ -93,24 +95,20 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 
 /* 数字容器：修复溢出问题，让时间完美居中 */
 .stat-value {
-  display: flex; 
-  justify-content: center; 
-  align-items: center;
-  width: 100%; 
-  margin-bottom: 2px; overflow: hidden;
-  line-height: 0;
+  display: flex; justify-content: center; align-items: center;
+  width: 100%; margin-bottom: 2px; overflow: hidden; line-height: 0;
 }
 
-/* 修复：仅对底部的时间加缩放，防止溢出 */
+/* 时间加缩放，防止溢出 */
 #game-time, #beijing-time {
-  transform: scale(0.82); 
+  transform: scale(0.8); 
   transform-origin: center center; 
 }
 
-/* 7段数码管容器：间距缩短到极限 */
+/* 7段数码管容器：间距咬合 */
 .seven-seg {
   display: inline-flex; 
-  gap: -2.5px; /* 进一步咬合 */
+  gap: -2.5px; 
   height: 20px; 
   vertical-align: top;
 }
@@ -121,12 +119,9 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   height: 20px; 
   display: inline-block;
 }
-.seg-digit svg {
-  width: 100%; height: 100%;
-}
-/* 亮起的横线颜色 */
+.seg-digit svg { width: 100%; height: 100%; }
+
 .seg-on { fill: #172019; }
-/* 熄灭的背景颜色 */
 .seg-off { fill: rgba(23, 32, 25, 0.15); }
 
 .next-box { height: 55px; margin-top: 2px; width: 100%; }
@@ -144,7 +139,7 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 .overlay .hint { margin-top: 22px; font-size: clamp(16px, 4vw, 20px); font-weight: bold; }
 
 .machine-shine {
-  height: clamp(25px, 5vw, 40px); margin: clamp(15px, 3vw, 25px) -10px 10px;
+  height: clamp(20px, 4vw, 35px); margin: clamp(10px, 2vw, 20px) -10px 8px;
   background: linear-gradient(180deg, #f47b80, #d83b45 35%, #9d1c26 90%);
   border-radius: 9px; box-shadow: 0 5px 10px #6c111a, inset 0 3px 8px #ff9a9d;
   flex-shrink: 0;
@@ -152,26 +147,26 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 
 .top-actions {
   display: flex; justify-content: flex-end; gap: clamp(12px, 4vw, 22px);
-  align-items: flex-start; margin: 0 2% 8px; flex-shrink: 0;
+  align-items: flex-start; margin: 0 2% 6px; flex-shrink: 0;
 }
-.action { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: bold; min-width: 43px; }
+.action { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; min-width: 43px; }
 .round {
   border-radius: 50%; border: 2px solid #65151a;
   box-shadow: inset 0 3px 5px #ffffff8a, inset 0 -5px 7px #07133b88, 0 3px 3px #560d13;
   cursor: pointer; touch-action: manipulation;
 }
 .round:active, .dpad button:active { transform: translateY(2px); filter: brightness(.9); }
-.small { width: clamp(30px, 7vw, 40px); height: clamp(30px, 7vw, 40px); }
+.small { width: clamp(30px, 7vw, 38px); height: clamp(30px, 7vw, 38px); }
 .red { background: radial-gradient(circle at 35% 25%, #ffb0a7, #e34042 50%, #9f101b); }
 .green { background: radial-gradient(circle at 35% 25%, #aaff78, #38e51b 50%, #168900); }
 .blue { background: radial-gradient(circle at 35% 25%, #a8d7ff, #438df4 55%, #1643a0); }
 
 .controls {
   display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; padding: 0 3%;
-  flex-shrink: 0; margin-bottom: 10px;
+  flex-shrink: 0; margin-bottom: 4px;
 }
 .dpad {
-  width: min(100%, 180px); aspect-ratio: 1;
+  width: min(100%, 170px); aspect-ratio: 1;
   display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   justify-self: center; gap: 3px; position: relative;
 }
@@ -184,15 +179,15 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
 .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; }
 .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
 
-.rotate-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; justify-self: center; }
-.rotate { width: clamp(90px, 25vw, 120px); height: clamp(90px, 25vw, 120px); border: 3px solid #57131a; }
-.control-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 10px; text-align: center; font-weight: bold; margin-top: 8px; }
+.rotate-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; justify-self: center; }
+.rotate { width: clamp(85px, 23vw, 110px); height: clamp(85px, 23vw, 110px); border: 3px solid #57131a; }
+.control-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 10px; text-align: center; font-weight: bold; margin-top: 6px; }
 .rotate-label { font-size: 11px; font-weight: bold; text-align: center; line-height: 1.3; }
 .footer { font-size: 10px; text-align: center; color: #541018; margin-top: 0; opacity: .8; flex-shrink: 0; }
 
 @media(max-width: 350px) {
-  .screen { gap: 6px; padding: 5px; }
-  .side { gap: 2px; } .screen-frame { padding: 9px; }
+  .screen { gap: 4px; padding: 4px; }
+  .side { gap: 2px; } .screen-frame { padding: 6px; }
   .action { font-size: 9px; } .controls { padding: 0; }
 }
 </style>
@@ -290,14 +285,12 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
   
   const $ = id => document.getElementById(id);
 
-  // 7 段数码管绘制逻辑
   const SEG_MAP = {
     '0': 'ABCDEF', '1': 'BC', '2': 'ABDEG', '3': 'ABCDG', '4': 'BCFG',
     '5': 'ACDFG', '6': 'ACDEFG', '7': 'ABC', '8': 'ABCDEFG', '9': 'ABCDFG',
     ' ': ''
   };
 
-  // 绘制单个数码管数字及冒号（加粗版）
   function createDigitSVG(char) {
     if (char === ':') {
       return `<svg viewBox="0 0 10 18">
@@ -339,7 +332,6 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
     for (let i = 0; i < valStr.length; i++) {
       const d = document.createElement('div');
       d.className = 'seg-digit';
-      // 如果是冒号，稍微缩小一点间距
       if(valStr[i] === ':') d.style.width = '6px';
       d.innerHTML = createDigitSVG(valStr[i]);
       segWrapper.appendChild(d);
@@ -415,7 +407,6 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
     const levelStr = String(level);
     const speedStr = String(Math.min(9, level));
     
-    // 游戏时间 (精确到秒 HH:MM:SS)
     const h = Math.floor(elapsed / 3600);
     const m = Math.floor((elapsed % 3600) / 60);
     const s = Math.floor(elapsed % 60);
@@ -427,7 +418,6 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; 
     renderSegment('game-time', gameStr, 8);
   }
   
-  // 独立更新北京时间
   setInterval(() => {
     const now = new Date();
     now.setTime(now.getTime() + (now.getTimezoneOffset() * 60000) + (8 * 3600000));
