@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>双色球 · 机选 + 自定义波色（自动补齐）</title>
+    <title>双色球 · 机选 + 开奖对奖</title>
     <style>
         /* 基础重置 */
         * {
@@ -17,10 +17,11 @@
             margin: 0;
             padding: 0;
             width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
             min-height: 100vh;
             background: linear-gradient(145deg, #f8f9fc 0%, #e6eef5 100%);
-            /* 解决 iOS 滚动异常 */
-            -webkit-overflow-scrolling: touch; 
+            -webkit-overflow-scrolling: touch;
         }
 
         body {
@@ -41,7 +42,7 @@
             padding: 20px 16px;
             box-shadow: 0 10px 30px -10px rgba(0, 20, 40, 0.15);
             border: 1px solid rgba(255, 255, 255, 0.6);
-            overflow: hidden; /* 绝对防止内部元素撑破容器 */
+            overflow: hidden;
         }
 
         h1 {
@@ -99,7 +100,7 @@
             color: #1b3b56;
             margin-bottom: 10px;
         }
-        
+
         .dot { width: 10px; height: 10px; border-radius: 50%; }
         .red-dot { background: #d64141; }
         .green-dot { background: #2b8c5e; }
@@ -111,14 +112,14 @@
             gap: 8px;
         }
         .input-row input {
-            flex: 1 1 0%; /* 极其关键的修复：允许输入框缩小到无限小 */
+            flex: 1 1 0%;
             min-width: 0;
             width: 100%;
             padding: 10px 12px;
             border-radius: 12px;
             border: 1.5px solid #b7cfdd;
             background: #f8fafc;
-            font-size: 16px; /* 必须 >= 16px，防止 iOS Safari 点击时自动放大并锁死页面滚动 */
+            font-size: 16px;
             color: #0b2b44;
             outline: none;
             transition: border-color 0.2s;
@@ -151,7 +152,7 @@
         }
         .hint.warn { color: #b85c1a; font-weight: 500; }
 
-        /* 按钮区域重构 */
+        /* 按钮区域 */
         .action-bar {
             display: flex;
             flex-wrap: wrap;
@@ -284,7 +285,7 @@
         .blue-ball { background: #2b6a9c; margin-left: 4px; }
         .blue-ball.custom-green { background: #2b8c5e; }
         .separator { color: #bbd1e2; font-size: 14px; margin: 0 2px; }
-        
+
         .empty-placeholder {
             padding: 40px 20px;
             text-align: center;
@@ -308,6 +309,172 @@
             .count-group { flex: 1 1 100%; }
             .generate-btn { flex: 1 1 100%; }
             .reset-btn { flex: 1 1 100%; }
+        }
+
+        /* ================= 最新开奖卡 ================= */
+        .draw-card {
+            background: #fff;
+            border: 1px solid #e2ecf6;
+            border-radius: 18px;
+            padding: 14px;
+            margin: 14px 0 4px;
+            box-shadow: 0 8px 20px -16px rgba(0, 40, 80, 0.35);
+        }
+        .draw-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; flex-wrap: wrap;
+        }
+        .draw-title {
+            font-size: 0.95rem; font-weight: 700; color: #0b2b44;
+            display: flex; align-items: center; gap: 7px;
+        }
+        .live-dot {
+            width: 8px; height: 8px; border-radius: 50%; background: #2ecc71;
+            animation: livePulse 1.8s infinite;
+        }
+        @keyframes livePulse {
+            0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.55); }
+            70% { box-shadow: 0 0 0 9px rgba(46, 204, 113, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0); }
+        }
+        .draw-refresh {
+            border: none; background: #eef4fb; color: #2b6cb0; border-radius: 999px;
+            padding: 6px 12px; font-size: 0.78rem; cursor: pointer;
+        }
+        .draw-refresh:active { transform: scale(0.97); }
+        .draw-meta {
+            margin: 9px 0 10px; font-size: 0.8rem; color: #5e7e9c;
+            display: flex; gap: 12px; flex-wrap: wrap;
+        }
+        .draw-balls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .ball {
+            width: 34px; height: 34px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.9rem; color: #fff;
+            letter-spacing: 0.3px;
+        }
+        .ball.red { background: linear-gradient(160deg, #ff7b7b, #e03131); }
+        .ball.blue { background: linear-gradient(160deg, #4dabf7, #1971c2); }
+        .ball.hit { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #ffd43b; }
+        .ball-sep { color: #9db4c8; font-weight: 700; margin: 0 2px; }
+        .draw-status { font-size: 0.75rem; color: #7c93a8; margin-top: 9px; line-height: 1.5; }
+        .draw-status.err { color: #e8590c; }
+
+        /* ================= 拍照对奖 ================= */
+        .check-panel {
+            background: #fff; border: 1px solid #e2ecf6; border-radius: 18px;
+            padding: 14px; margin: 14px 0 0;
+            box-shadow: 0 8px 20px -16px rgba(0, 40, 80, 0.35);
+        }
+        .check-title {
+            font-size: 0.95rem; font-weight: 700; color: #0b2b44;
+            display: flex; align-items: center; gap: 7px; margin-bottom: 10px;
+        }
+        .ocr-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .photo-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #eef4fb; color: #2b6cb0; border-radius: 999px;
+            padding: 8px 14px; font-size: 0.8rem; cursor: pointer; font-weight: 600;
+        }
+        .photo-btn input { display: none; }
+        .ocr-status { font-size: 0.76rem; color: #7c93a8; }
+        .ocr-preview {
+            margin-top: 10px; max-height: 180px; width: auto; max-width: 100%;
+            border-radius: 12px; border: 1px solid #e2ecf6; display: none;
+        }
+        .check-grid {
+            margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+            width: 100%;
+        }
+        .num-row {
+            display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+            flex: 1 1 auto; min-width: 0;
+        }
+        .num-row .n-input { flex: 0 0 auto; }
+        .n-input {
+            width: 46px; text-align: center; padding: 8px 4px; font-size: 0.9rem;
+            border: 1px solid #d8e3ee; border-radius: 10px; color: #0b2b44;
+            background: #fbfdff; outline: none; font-weight: 600;
+        }
+        .n-input:focus { border-color: #74a9d8; background: #fff; }
+        .issue-input {
+            width: 108px; text-align: center; padding: 8px 6px; font-size: 0.9rem;
+            border: 1px solid #d8e3ee; border-radius: 10px; color: #0b2b44;
+            background: #fbfdff; font-weight: 600; outline: none;
+        }
+        .check-btn {
+            border: none; border-radius: 999px; padding: 9px 16px; font-size: 0.84rem;
+            font-weight: 700; color: #fff; cursor: pointer;
+            background: linear-gradient(135deg, #2b8ae6, #1e6fd0);
+            box-shadow: 0 8px 18px -10px rgba(30, 111, 208, 0.7);
+        }
+        .check-result {
+            margin-top: 12px; padding: 11px 12px; border-radius: 14px;
+            background: #f3f9ff; color: #1c4c73; font-size: 0.84rem; line-height: 1.65;
+            display: none;
+        }
+        .check-result.show { display: block; }
+        .check-result.warn { background: #fff5e6; color: #a85800; }
+        .check-result.good { background: #eafaf0; color: #14713c; }
+        .check-result.bad { background: #fff4f4; color: #b02a2a; }
+        .check-result .hl { font-weight: 700; }
+
+        /* ================= 全屏按钮 ================= */
+        #fsBtn {
+            position: fixed;
+            right: 16px;
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            z-index: 9999;
+            display: flex; align-items: center; gap: 6px;
+            padding: 9px 14px; border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.86);
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            color: #12354f; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+            box-shadow: 0 8px 22px -10px rgba(0, 30, 60, 0.4);
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+        #fsBtn:active { transform: scale(0.96); }
+        #fsBtn svg { width: 14px; height: 14px; }
+        #fsBtn kbd {
+            font: inherit; font-size: 0.68rem; padding: 1px 5px; border-radius: 5px;
+            background: #eaf1f8; color: #55738f;
+        }
+
+        /* 全屏：只铺满背景，不放大主面板 */
+        html.fs-on, body.fs-on {
+            background: linear-gradient(145deg, #eef4fb 0%, #d9e6f2 100%);
+        }
+        body.fs-on .container { margin: auto; }
+        /* 有实体键盘（桌面）设备全屏后隐藏按钮，仍可用 F 键退出 */
+        @media (hover: hover) and (pointer: fine) {
+            body.fs-on #fsBtn { display: none; }
+        }
+        body.fs-on #fsBtn { opacity: 0.72; }
+
+        /* ================= 手机 / iPad 自适应 ================= */
+        @media (max-width: 1024px) {
+            .container { max-width: 100%; border-radius: 20px; }
+        }
+        @media (max-width: 640px) {
+            body { padding: 8px; }
+            .container { padding: 14px 10px; border-radius: 16px; }
+            h1 { font-size: 1.15rem; }
+            .subhead { font-size: 0.78rem; }
+            .draw-card, .check-panel { padding: 11px; border-radius: 14px; }
+            .ball { width: 30px; height: 30px; font-size: 0.8rem; }
+            .n-input { width: 40px; padding: 7px 2px; font-size: 0.84rem; }
+            .check-grid { gap: 6px; }
+            .num-row { gap: 5px; }
+            #fsBtn { right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 8px 12px; font-size: 0.72rem; }
+        }
+        @media (max-width: 380px) {
+            .container { padding: 12px 8px; }
+            .ball { width: 28px; height: 28px; font-size: 0.76rem; }
+            .n-input { width: 36px; }
+        }
+        @media (max-height: 480px) and (orientation: landscape) {
+            .container { padding: 10px; }
         }
     </style>
 </head>
@@ -360,7 +527,50 @@
             🎯 点击 “生成机选号码” 开始
         </div>
     </div>
-    
+
+    <!-- 最新开奖 -->
+    <div class="draw-card" id="drawCard">
+        <div class="draw-head">
+            <div class="draw-title"><span class="live-dot"></span>双色球最新开奖</div>
+            <button class="draw-refresh" id="drawRefreshBtn">↻ 刷新</button>
+        </div>
+        <div class="draw-meta" id="drawMeta">正在获取开奖数据…</div>
+        <div class="draw-balls" id="drawBalls"></div>
+        <div class="draw-status" id="drawStatus">开奖日 21:15 后自动拉取，每 30 秒更新一次</div>
+    </div>
+
+    <!-- 拍照对奖 -->
+    <div class="check-panel" id="checkPanel">
+        <div class="check-title">🧾 拍照对奖</div>
+        <div class="ocr-row">
+            <label class="photo-btn">📷 拍照 / 选图
+                <input type="file" id="photoInput" accept="image/*" capture="environment">
+            </label>
+            <span class="ocr-status" id="ocrStatus">可拍摄彩票或选择相册图片，自动识别号码</span>
+        </div>
+        <img class="ocr-preview" id="ocrPreview" alt="彩票预览">
+        <div class="check-grid">
+            <input class="issue-input" id="chkIssue" inputmode="numeric" placeholder="期号" maxlength="7">
+            <div class="num-row">
+                <input class="n-input chk-red" inputmode="numeric" maxlength="2" placeholder="红">
+                <input class="n-input chk-red" inputmode="numeric" maxlength="2" placeholder="红">
+                <input class="n-input chk-red" inputmode="numeric" maxlength="2" placeholder="红">
+                <input class="n-input chk-red" inputmode="numeric" maxlength="2" placeholder="红">
+                <input class="n-input chk-red" inputmode="numeric" maxlength="2" placeholder="红">
+                <input class="n-input chk-red" inputmode="numeric" maxlength="2" placeholder="红">
+                <span class="ball-sep">+</span>
+                <input class="n-input" id="chkBlue" inputmode="numeric" maxlength="2" placeholder="蓝">
+            </div>
+            <button class="check-btn" id="checkBtn">立即对奖</button>
+        </div>
+        <div class="check-result" id="checkResult"></div>
+    </div>
+
+    <button id="fsBtn" title="全屏 / 退出全屏（F 键）" aria-label="切换全屏">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <span id="fsLabel">全屏</span><kbd>F</kbd>
+    </button>
+
     <div class="footnote">
         * 号码完全随机，仅供娱乐。
     </div>
@@ -436,7 +646,7 @@
         function updateHints() {
             const rPool = getRedPool();
             const gPool = getGreenPool();
-            
+
             if (rPool.length >= 6) {
                 redPoolHint.textContent = `💡 当前红波池 ${rPool.length} 个号码，正常抽取。`;
                 redPoolHint.className = 'hint';
@@ -485,7 +695,7 @@
             while (tickets.length < groupCount && attempts < MAX_ATTEMPTS) {
                 attempts++;
                 let reds, autoReds = [];
-                
+
                 if (autoCompleted) {
                     const comp = autoCompleteReds(userReds, 6 - userReds.length);
                     if (!comp) break;
@@ -495,7 +705,7 @@
                     reds = randomSample(userReds, 6);
                     if (!reds) break;
                 }
-                
+
                 const blue = randomPick(greenPool);
                 if (blue === null) break;
 
@@ -617,6 +827,362 @@
 
         redPoolInput.addEventListener('input', updateHints);
         greenPoolInput.addEventListener('input', updateHints);
+
+
+        /* ===================== 最新开奖（自动更新） ===================== */
+        const DRAW_API = 'https://cn.apihz.cn/api/caipiao/shuangseqiu.php?id=88888888&key=88888888';
+        const DRAW_CACHE_KEY = 'ssq_draw_cache_v1';
+        const drawMeta = document.getElementById('drawMeta');
+        const drawBalls = document.getElementById('drawBalls');
+        const drawStatus = document.getElementById('drawStatus');
+        const drawRefreshBtn = document.getElementById('drawRefreshBtn');
+        let latestDraw = null;
+        let drawFail = 0;
+        let drawTimer = null;
+
+        function pad2(v) { return String(v).padStart(2, '0'); }
+
+        function normalizeDraw(raw) {
+            if (!raw || !raw.number) return null;
+            const parts = String(raw.number).split('|');
+            if (parts.length < 7) return null;
+            return {
+                issue: String(raw.qihao || ''),
+                date: String(raw.time || ''),
+                reds: parts.slice(0, 6).map(pad2),
+                blue: pad2(parts[6]),
+                pool: raw.jiangchi || '',
+                sale: raw.xiaoshou || '',
+                at: raw.at || Date.now()
+            };
+        }
+
+        function ballHTML(n, type, hit) {
+            return '<span class="ball ' + type + (hit ? ' hit' : '') + '">' + n + '</span>';
+        }
+
+        function drawBallsHTML(d, hits) {
+            const hitReds = (hits && hits.reds) || [];
+            const blueHit = hits && hits.blue;
+            let html = '';
+            d.reds.forEach(function (n) { html += ballHTML(n, 'red', hitReds.indexOf(n) > -1); });
+            html += '<span class="ball-sep">+</span>' + ballHTML(d.blue, 'blue', blueHit);
+            return html;
+        }
+
+        function renderDraw(isNew) {
+            if (!latestDraw) {
+                drawBalls.innerHTML = '';
+                return;
+            }
+            const d = latestDraw;
+            const t = new Date(d.at);
+            const hh = pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds());
+            const poolNum = Number(d.pool);
+            const poolTxt = (poolNum > 0) ? '<span>奖池 ' + (Math.round(poolNum / 10000)).toLocaleString('zh-CN') + ' 万</span>' : '';
+            drawMeta.innerHTML = '<span>第 <b style="color:#0b2b44">' + d.issue + '</b> 期</span><span>' + d.date + '</span>' + poolTxt;
+            drawBalls.innerHTML = drawBallsHTML(d);
+            drawStatus.className = 'draw-status';
+            drawStatus.textContent = (isNew ? '🎉 已更新到第 ' + d.issue + ' 期 · ' : '数据已更新 · ') + hh + ' · 开奖日 21:15 后每 30 秒自动刷新';
+        }
+
+        function saveDraw(d) {
+            try { localStorage.setItem(DRAW_CACHE_KEY, JSON.stringify(d)); } catch (e) {}
+        }
+
+        function loadDrawCache() {
+            try {
+                const s = localStorage.getItem(DRAW_CACHE_KEY);
+                if (!s) return null;
+                return normalizeDraw(JSON.parse(s));
+            } catch (e) { return null; }
+        }
+
+        async function fetchDraw() {
+            const url = DRAW_API + '&_t=' + Date.now();
+            const res = await fetch(url, { cache: 'no-store' });
+            const j = await res.json();
+            if (!j || j.code !== 200) throw new Error((j && j.msg) ? j.msg : '接口返回异常');
+            const d = normalizeDraw(j);
+            if (!d) throw new Error('开奖数据格式异常');
+            return d;
+        }
+
+        function isDrawWindow() {
+            const now = new Date();
+            const day = now.getDay();
+            if (day !== 0 && day !== 2 && day !== 4) return false;
+            const mins = now.getHours() * 60 + now.getMinutes();
+            return mins >= 21 * 60 + 10 && mins <= 22 * 60 + 40;
+        }
+
+        function scheduleDraw(delay) {
+            if (drawTimer) clearTimeout(drawTimer);
+            drawTimer = setTimeout(loadDraw, delay);
+        }
+
+        async function loadDraw(manual) {
+            drawRefreshBtn.disabled = true;
+            if (manual && !latestDraw) drawStatus.textContent = '正在获取开奖数据…';
+            try {
+                const d = await fetchDraw();
+                const changed = !latestDraw || d.issue !== latestDraw.issue;
+                latestDraw = d;
+                saveDraw(Object.assign({}, d));
+                renderDraw(changed && !manual);
+                drawFail = 0;
+                scheduleDraw(isDrawWindow() ? 30000 : 180000);
+            } catch (err) {
+                drawFail++;
+                const cached = latestDraw || loadDrawCache();
+                if (cached) {
+                    latestDraw = cached;
+                    renderDraw();
+                    drawStatus.className = 'draw-status err';
+                    const why = /频次|过快/.test(err && err.message || '') ? '数据源繁忙' : '网络异常';
+                    drawStatus.textContent = '⚠️ ' + why + '，当前显示上次获取的开奖结果，稍后自动重试';
+                } else {
+                    drawMeta.textContent = '暂未获取到开奖数据';
+                    drawStatus.className = 'draw-status err';
+                    const why2 = /频次|过快/.test(err && err.message || '') ? '数据源繁忙（免费公共接口限频）' : '网络异常';
+                    drawStatus.textContent = '⚠️ ' + why2 + '，正在自动重试…';
+                }
+                const retry = drawFail <= 3 ? 12000 : 60000;
+                scheduleDraw(retry);
+            } finally {
+                drawRefreshBtn.disabled = false;
+            }
+        }
+
+        drawRefreshBtn.addEventListener('click', function () { loadDraw(true); });
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) loadDraw(false);
+        });
+
+        /* ===================== 拍照对奖 ===================== */
+        const photoInput = document.getElementById('photoInput');
+        const ocrPreview = document.getElementById('ocrPreview');
+        const ocrStatus = document.getElementById('ocrStatus');
+        const chkIssue = document.getElementById('chkIssue');
+        const chkRedEls = Array.prototype.slice.call(document.querySelectorAll('.chk-red'));
+        const chkBlue = document.getElementById('chkBlue');
+        const checkBtn = document.getElementById('checkBtn');
+        const checkResult = document.getElementById('checkResult');
+        const TE = 'https://fastly.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+
+        function ensureTesseract() {
+            if (window.Tesseract) return Promise.resolve(window.Tesseract);
+            return new Promise(function (resolve, reject) {
+                const s = document.createElement('script');
+                s.src = TE;
+                s.onload = function () { resolve(window.Tesseract); };
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+
+        function preparePhoto(file) {
+            return new Promise(function (resolve, reject) {
+                const reader = new FileReader();
+                reader.onload = function () {
+                    const img = new Image();
+                    img.onload = function () {
+                        const maxW = 1600;
+                        const scale = Math.min(2.2, Math.max(1, maxW / img.width));
+                        const w = Math.round(img.width * scale);
+                        const h = Math.round(img.height * scale);
+                        const cv = document.createElement('canvas');
+                        cv.width = w; cv.height = h;
+                        const ctx = cv.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        try {
+                            const data = ctx.getImageData(0, 0, w, h);
+                            const px = data.data;
+                            for (let i = 0; i < px.length; i += 4) {
+                                const g = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114);
+                                const v = g > 150 ? 255 : (g < 95 ? 0 : g);
+                                px[i] = px[i + 1] = px[i + 2] = v;
+                            }
+                            ctx.putImageData(data, 0, 0);
+                        } catch (e) {}
+                        resolve({ dataUrl: cv.toDataURL('image/jpeg', 0.9), canvas: cv });
+                    };
+                    img.onerror = reject;
+                    img.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function parseNumbersFromText(text) {
+            const tokens = String(text).replace(/[Oo]/g, '0').split(/[^0-9]+/).filter(Boolean);
+            const nums = tokens.map(function (t) { return { v: parseInt(t, 10), raw: t }; });
+            const out = { issue: '', reds: [], blue: '' };
+            const issueMatch = String(text).match(/20\d{5}/);
+            if (issueMatch) out.issue = issueMatch[0];
+
+            const small = [];
+            nums.forEach(function (n) {
+                if (n.raw.length <= 2 && n.v >= 1 && n.v <= 33) small.push(n.v);
+            });
+            for (let i = 0; i + 7 <= small.length; i++) {
+                const six = small.slice(i, i + 6);
+                const bl = small[i + 6];
+                const uniq = new Set(six);
+                if (uniq.size === 6 && bl >= 1 && bl <= 16) {
+                    out.reds = six.slice();
+                    out.blue = bl;
+                    break;
+                }
+            }
+            if (!out.reds.length) {
+                for (let i = 0; i + 6 <= small.length; i++) {
+                    const six = small.slice(i, i + 6);
+                    if (new Set(six).size === 6) {
+                        out.reds = six.slice();
+                        const after = small.slice(i + 6, i + 9).filter(function (v) { return v >= 1 && v <= 16; });
+                        if (after.length) out.blue = after[0];
+                        break;
+                    }
+                }
+            }
+            return out;
+        }
+
+        function fillCheckFields(parsed) {
+            if (parsed.issue) chkIssue.value = parsed.issue;
+            parsed.reds.forEach(function (v, i) {
+                if (chkRedEls[i]) chkRedEls[i].value = pad2(v);
+            });
+            if (parsed.blue) chkBlue.value = pad2(parsed.blue);
+        }
+
+        photoInput.addEventListener('change', async function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            ocrStatus.textContent = '正在识别号码…（首次加载识别引擎稍慢）';
+            try {
+                const prep = await preparePhoto(file);
+                ocrPreview.src = prep.dataUrl;
+                ocrPreview.style.display = 'block';
+                const T = await ensureTesseract();
+                const worker = await T.createWorker('eng', 1, { logger: function () {} });
+                await worker.setParameters({ tessedit_char_whitelist: '0123456789' });
+                const rec = await worker.recognize(prep.dataUrl);
+                await worker.terminate();
+                const parsed = parseNumbersFromText(rec.data.text || '');
+                const got = parsed.reds.length === 6;
+                fillCheckFields(parsed);
+                ocrStatus.textContent = got
+                    ? '识别完成：期号 ' + (parsed.issue || '未识别') + '，号码已填入，请核对后对奖'
+                    : '识别不完整，已尽量填入，请手动补正后再对奖';
+            } catch (err) {
+                ocrStatus.textContent = '自动识别不可用（' + (err && err.message ? err.message.slice(0, 20) : '网络或浏览器限制') + '），请手动输入号码对奖';
+            }
+        });
+
+        function readCheckTicket() {
+            const issue = chkIssue.value.trim();
+            const reds = chkRedEls.map(function (el) { return parseInt(el.value, 10); });
+            const blue = parseInt(chkBlue.value, 10);
+            const badReds = reds.some(function (v) { return !(v >= 1 && v <= 33); });
+            if (badReds || new Set(reds).size !== 6) return { error: '请填写 6 个 1–33 之间且不重复的红球' };
+            if (!(blue >= 1 && blue <= 16)) return { error: '请填写 1 个 1–16 的蓝球' };
+            return { issue: issue, reds: reds, blue: blue };
+        }
+
+        function prizeText(redHit, blueHit) {
+            if (redHit === 6 && blueHit) return { level: '一等奖', money: '浮动奖金（单注最高 1000 万元）' };
+            if (redHit === 6) return { level: '二等奖', money: '浮动奖金' };
+            if (redHit === 5 && blueHit) return { level: '三等奖', money: '3000 元' };
+            if (redHit === 5 || (redHit === 4 && blueHit)) return { level: '四等奖', money: '200 元' };
+            if (redHit === 4 || (redHit === 3 && blueHit)) return { level: '五等奖', money: '10 元' };
+            if (blueHit) return { level: '六等奖', money: '5 元' };
+            return null;
+        }
+
+        function setCheckResult(cls, html) {
+            checkResult.className = 'check-result show ' + cls;
+            checkResult.innerHTML = html;
+        }
+
+        function doCheck() {
+            const t = readCheckTicket();
+            if (t.error) { setCheckResult('warn', '⚠️ ' + t.error); return; }
+            const d = latestDraw || loadDrawCache();
+            if (!d) { setCheckResult('warn', '⚠️ 还没拿到最新开奖结果，请先点上方“刷新”'); return; }
+
+            const redHit = t.reds.filter(function (n) { return d.reds.indexOf(pad2(n)) > -1; });
+            const blueHit = pad2(t.blue) === d.blue;
+            const prize = prizeText(redHit.length, blueHit);
+            const isLatest = !t.issue || t.issue === d.issue;
+
+            let head = isLatest
+                ? '按第 <span class="hl">' + d.issue + '</span> 期（' + d.date + '）核对：红球中 <span class="hl">' + redHit.length + '</span> 个，蓝球' + (blueHit ? '<span class="hl">命中</span>' : '未中') + '。'
+                : '⚠️ 这张彩票是第 <span class="hl">' + (t.issue || '未知') + '</span> 期，<span class="hl">不是最新一期</span>（最新为第 ' + d.issue + ' 期），以下仅作参考。';
+
+            let body;
+            if (!isLatest) {
+                body = '<br>该期已过了最新开奖，无法与第 ' + d.issue + ' 期数据准确核对，请以彩票上的期号为准。';
+                setCheckResult('warn', head + body);
+            } else if (prize) {
+                body = '<br>🎉 恭喜！命中 <span class="hl">' + prize.level + '</span>，参考奖金 ' + prize.money + '。';
+                setCheckResult('good', head + body);
+            } else {
+                body = '<br>未中奖，再接再厉。';
+                setCheckResult('bad', head + body);
+            }
+
+            drawBalls.innerHTML = drawBallsHTML(d, { reds: redHit.map(pad2), blue: blueHit });
+        }
+
+        checkBtn.addEventListener('click', doCheck);
+        chkIssue.addEventListener('input', function () { chkIssue.value = chkIssue.value.replace(/[^0-9]/g, '').slice(0, 7); });
+        chkRedEls.forEach(function (el) {
+            el.addEventListener('input', function () { el.value = el.value.replace(/[^0-9]/g, '').slice(0, 2); });
+        });
+        chkBlue.addEventListener('input', function () { chkBlue.value = chkBlue.value.replace(/[^0-9]/g, '').slice(0, 2); });
+
+        /* ===================== 全屏（PC / iPad / 手机） ===================== */
+        const fsBtn = document.getElementById('fsBtn');
+        const fsLabel = document.getElementById('fsLabel');
+        const docEl = document.documentElement;
+
+        function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+
+        function syncFs() {
+            const on = !!fsElement();
+            document.body.classList.toggle('fs-on', on);
+            docEl.classList.toggle('fs-on', on);
+            fsLabel.textContent = on ? '退出' : '全屏';
+            fsBtn.title = on ? '退出全屏（F 键）' : '全屏（F 键）';
+        }
+
+        async function toggleFs() {
+            if (fsElement()) {
+                const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                if (exit) { try { await exit.call(document); } catch (e) {} }
+            } else {
+                const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+                if (!req) { alert('当前设备/浏览器不支持全屏，可尝试添加到主屏幕后使用'); return; }
+                try { await req.call(docEl, { navigationUI: 'hide' }); } catch (e) { alert('全屏启动失败，请重试'); }
+            }
+        }
+
+        fsBtn.addEventListener('click', toggleFs);
+        document.addEventListener('fullscreenchange', syncFs);
+        document.addEventListener('webkitfullscreenchange', syncFs);
+        document.addEventListener('keydown', function (e) {
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFs(); }
+        });
+
+        /* ===================== 启动 ===================== */
+        const cached = loadDrawCache();
+        if (cached) { latestDraw = cached; renderDraw(); }
+        loadDraw(false);
 
         updateHints();
     })();
