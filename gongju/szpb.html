@@ -201,6 +201,28 @@ body.show-ui { cursor: default; }
 .rate-dash { flex: 1; border-bottom: 1px dashed rgba(255,255,255,0.25); margin-bottom: 0.2em; min-width: 20px; }
 .rate-value { font-weight: 600; color: #aaffcc; white-space: nowrap; text-align: right; }
 .rate-note { font-size: 0.65em; opacity: 0.45; margin-top: 0.4vh; text-align: right; }
+.rate-title-row { justify-content: space-between; }
+.swap-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #cfe0ff; font-family: inherit;
+    font-size: 0.86em; font-weight: 500; letter-spacing: 0.08em;
+    padding: 0.22em 0.72em; border-radius: 20px; cursor: pointer;
+    transition: background .2s, border-color .2s, transform .12s, color .2s;
+    white-space: nowrap;
+}
+.swap-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.55); color: #fff; }
+.swap-btn:active { transform: scale(0.94); }
+.swap-btn:disabled { opacity: 0.45; cursor: progress; transform: none; }
+
+.almanac-body { display: flex; flex-direction: column; justify-content: center; gap: 0.6vh; flex: 1; }
+.almanac-date { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5em; font-size: 0.82em; letter-spacing: 0.02em; color: #cfe0ff; }
+.almanac-row { display: flex; align-items: flex-start; gap: 0.55em; }
+.almanac-badge { flex: 0 0 auto; width: 1.7em; height: 1.7em; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72em; font-weight: 700; line-height: 1; }
+.almanac-badge.yi { color: #66ffaa; background: rgba(80,255,170,0.12); border: 1px solid rgba(80,255,170,0.4); }
+.almanac-badge.ji { color: #ff9b9b; background: rgba(255,120,120,0.12); border: 1px solid rgba(255,120,120,0.38); }
+.almanac-text { font-size: 0.8em; line-height: 1.6; color: #dbe6ff; word-break: break-word; }
+.almanac-text .muted { opacity: 0.5; }
 
 .controls { position: fixed; bottom: 3vh; right: 3vw; z-index: 100; display: flex; gap: 1.5vw; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; pointer-events: none; }
 body.show-ui .controls { opacity: 1; visibility: visible; pointer-events: auto; }
@@ -243,7 +265,6 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
     <div class="top-info">
         <span class="info-block" id="dateDisplay">--</span>
         <span class="info-block" id="weekDisplay">--</span>
-        <span class="info-block" id="lunarDisplay">农历 --</span>
     </div>
 
     <div class="clock-section">
@@ -266,6 +287,23 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
     </div>
 
     <div class="info-panels">
+        <div class="panel-card almanac-card">
+            <div class="panel-title">📖 今日黄历</div>
+            <div class="almanac-body">
+                <div class="almanac-date">
+                    <span id="almanacGanZhi">--</span>
+                </div>
+                <div class="almanac-row">
+                    <span class="almanac-badge yi">宜</span>
+                    <span class="almanac-text" id="almanacYi">--</span>
+                </div>
+                <div class="almanac-row">
+                    <span class="almanac-badge ji">忌</span>
+                    <span class="almanac-text" id="almanacJi">--</span>
+                </div>
+            </div>
+        </div>
+
         <div class="panel-card weather-card">
             <div class="panel-title">🌤 当地天气</div>
             <div class="weather-location">
@@ -286,9 +324,12 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         </div>
 
         <div class="panel-card rate-card">
-            <div class="panel-title">💱 人民币汇率 · 每日更新</div>
+            <div class="panel-title rate-title-row">
+                <span id="rateTitle">💱 人民币 → 外币</span>
+                <button class="swap-btn" id="rateSwapBtn" title="切换换算方向">🔄 互换</button>
+            </div>
             <div class="rates" id="ratesList"></div>
-            <div class="rate-note">数据参考公开市场中间价</div>
+            <div class="rate-note" id="rateNote">正在请求接口…</div>
         </div>
     </div>
 </div>
@@ -795,18 +836,17 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         try {
             const solar = Solar.fromYmd(year, month, day);
             const lunar = solar.getLunar();
-            lunarText = '农历 ' + lunar.getMonthInChinese() + '月' + lunar.getDayInChinese();
+            lunarText = '农历' + lunar.getYearInGanZhi() + '年' + lunar.getMonthInChinese() + '月' + lunar.getDayInChinese();
         } catch (e) { console.warn('农历计算失败:', e); }
-        document.getElementById('dateDisplay').textContent = `${year}年${month}月${day}日`;
+        document.getElementById('dateDisplay').textContent = `${year}年${month}月${day}日 ${lunarText}`;
         document.getElementById('weekDisplay').textContent = weekDays[now.getDay()];
-        document.getElementById('lunarDisplay').textContent = lunarText;
     }
     updateDateInfo();
 
     let lastDateStr = new Date().toDateString();
     setInterval(() => {
         const nowStr = new Date().toDateString();
-        if (nowStr !== lastDateStr) { lastDateStr = nowStr; updateDateInfo(); }
+        if (nowStr !== lastDateStr) { lastDateStr = nowStr; updateDateInfo(); renderAlmanac(); }
     }, 1000);
 
     // ========== 翻页时钟（双面翻动板绕中缝连续翻180°） ==========
@@ -942,29 +982,59 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         return '👕 穿衣指数：羽绒服、保暖内衣';
     }
 
-    async function fetchWeatherByIP() {
+    function renderWeather(data) {
+        weatherCityEl.textContent = data.city;
+        todayHighEl.textContent = `最高 ${data.max}°`;
+        todayLowEl.textContent = `最低 ${data.min}°`;
+        dressingEl.textContent = dressingFromTemp(data.max);
+        const labels = ['今天', '明天', '后天'];
+        renderWeatherIcons(labels.map((d, i) => ({ day: d, icon: weatherIconFromCode(data.codes[i]) })));
+    }
+
+    const WEATHER_CACHE_KEY = 'flipclock.weather.v1';
+
+    function readWeatherCache() {
         try {
-            const ipRes = await fetch('https://ipwho.is/?lang=zh-CN');
+            const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+            if (!raw) return null;
+            const d = JSON.parse(raw);
+            if (!d || !d.ts || Date.now() - d.ts > 6 * 3600 * 1000) return null;
+            return d;
+        } catch (e) { return null; }
+    }
+
+    async function fetchWeatherByIP(isRetry) {
+        try {
+            const ipRes = await fetch('https://ipwho.is/?lang=zh-CN', { cache: 'no-store' });
+            if (!ipRes.ok) throw new Error('IP 接口 HTTP ' + ipRes.status);
             const ipData = await ipRes.json();
             if (!ipData.success) throw new Error(ipData.message || 'IP定位失败');
             const city = ipData.city || ipData.region || '当前位置';
-            const lat = ipData.latitude, lon = ipData.longitude;
-            if (!lat || !lon) throw new Error('无法获取经纬度');
-            weatherCityEl.textContent = city;
+            const lat = Number(ipData.latitude), lon = Number(ipData.longitude);
+            if (!isFinite(lat) || !isFinite(lon)) throw new Error('无法获取经纬度');
             const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3`;
-            const wRes = await fetch(weatherUrl);
+            const wRes = await fetch(weatherUrl, { cache: 'no-store' });
+            if (!wRes.ok) throw new Error('天气接口 HTTP ' + wRes.status);
             const wData = await wRes.json();
-            if (!wData.daily || !wData.daily.temperature_2m_max) throw new Error('天气数据解析失败');
-            const todayMax = Math.round(wData.daily.temperature_2m_max[0]);
-            const todayMin = Math.round(wData.daily.temperature_2m_min[0]);
-            todayHighEl.textContent = `最高 ${todayMax}°`;
-            todayLowEl.textContent = `最低 ${todayMin}°`;
-            dressingEl.textContent = dressingFromTemp(todayMax);
-            const days = ['今天', '明天', '后天'];
-            const icons = wData.daily.weather_code.slice(0, 3).map(c => weatherIconFromCode(c));
-            renderWeatherIcons(days.map((d, i) => ({ day: d, icon: icons[i] })));
+            const daily = wData.daily;
+            if (!daily || !Array.isArray(daily.temperature_2m_max) || daily.temperature_2m_max.length < 3) throw new Error('天气数据不完整');
+            const payload = {
+                ts: Date.now(),
+                city,
+                max: Math.round(daily.temperature_2m_max[0]),
+                min: Math.round(daily.temperature_2m_min[0]),
+                codes: (daily.weather_code || [0, 1, 2]).slice(0, 3)
+            };
+            renderWeather(payload);
+            try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(payload)); } catch (e) {}
         } catch (e) {
             console.warn('天气获取失败:', e.message);
+            if (!isRetry) { setTimeout(() => fetchWeatherByIP(true), 5000); return; }
+            const cached = readWeatherCache();
+            if (cached) {
+                renderWeather(cached);
+                return;
+            }
             weatherCityEl.textContent = '定位失败';
             todayHighEl.textContent = '最高 --°';
             todayLowEl.textContent = '最低 --°';
@@ -972,8 +1042,11 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
             renderWeatherIcons();
         }
     }
+
+    const cachedWeather = readWeatherCache();
+    if (cachedWeather) renderWeather(cachedWeather);
     fetchWeatherByIP();
-    setInterval(fetchWeatherByIP, 60 * 60 * 1000);
+    setInterval(() => fetchWeatherByIP(), 30 * 60 * 1000);
 
     // ========== 假期倒计时（动态年份） ==========
     const holidayList = document.getElementById('holidayList');
@@ -992,10 +1065,13 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
     function getLunarHolidayDate(year, def) {
         try {
             if (def.solarTerm) {
-                const table = LunarYear.fromYear(year).getJieQiTable();
+                // lunar-javascript 的 LunarYear 只提供 getJieQiJulianDays，节气表要从 Lunar 实例上取；
+                // 取当年 4 月的农历对象，其节气表覆盖清明所在的整个农历年
+                const table = Solar.fromYmd(year, 4, 1).getLunar().getJieQiTable();
                 const jq = table[def.solarTerm];
-                if (jq) return new Date(jq.getYear(), jq.getMonth() - 1, jq.getDay());
-                return null;
+                if (!jq) return null;
+                const d = new Date(jq.getYear(), jq.getMonth() - 1, jq.getDay());
+                return isNaN(d.getTime()) ? null : d;
             }
             const lunar = Lunar.fromYmd(year, def.lunarMonth, def.lunarDay);
             const solar = lunar.getSolar();
@@ -1033,64 +1109,194 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         }
         upcoming.forEach(h => {
             const diff = Math.ceil((h.date - today) / (1000 * 60 * 60 * 24));
+            const label = diff <= 0 ? '就是今天' : `${diff} 天`;
             const row = document.createElement('div');
             row.className = 'holiday-row';
-            row.innerHTML = `<span class="holiday-name">${h.name}</span><span class="holiday-days">${diff} 天</span>`;
+            row.innerHTML = `<span class="holiday-name">${h.name}</span><span class="holiday-days">${label}</span>`;
             holidayList.appendChild(row);
         });
     }
     renderHolidays();
     setInterval(renderHolidays, 60 * 60 * 1000);
 
+    // ========== 黄历 ==========
+    const almanacGanZhi = document.getElementById('almanacGanZhi');
+    const almanacYi = document.getElementById('almanacYi');
+    const almanacJi = document.getElementById('almanacJi');
+
+    function renderAlmanac() {
+        const now = new Date();
+        try {
+            const lunar = Solar.fromYmd(now.getFullYear(), now.getMonth() + 1, now.getDate()).getLunar();
+            almanacGanZhi.textContent = `${lunar.getMonthInGanZhi()}月${lunar.getDayInGanZhi()}日`;
+
+            const yi = lunar.getDayYi();
+            const ji = lunar.getDayJi();
+            almanacYi.innerHTML = yi.length
+                ? yi.slice(0, 8).join(' · ') + (yi.length > 8 ? ` <span class="muted">等${yi.length}项</span>` : '')
+                : '<span class="muted">诸事不宜</span>';
+            almanacJi.innerHTML = ji.length
+                ? ji.slice(0, 8).join(' · ') + (ji.length > 8 ? ` <span class="muted">等${ji.length}项</span>` : '')
+                : '<span class="muted">无</span>';
+        } catch (e) {
+            console.warn('黄历计算失败:', e.message);
+        }
+    }
+    renderAlmanac();
+    setInterval(renderAlmanac, 60 * 60 * 1000);
+
     // ========== 汇率 ==========
     const ratesList = document.getElementById('ratesList');
+    const rateTitle = document.getElementById('rateTitle');
+    const rateNote = document.getElementById('rateNote');
+    const rateSwapBtn = document.getElementById('rateSwapBtn');
+
     const fallbackRates = [
-        { flag: '🇺🇸', code: 'USD', value: '0.1497' },
-        { flag: '🇵🇭', code: 'PHP', value: '9.59' },
-        { flag: '🇻🇳', code: 'VND', value: '3903' },
-        { flag: '🇹🇭', code: 'THB', value: '5.09' }
+        { flag: '🇺🇸', code: 'USD', value: 0.1497 },
+        { flag: '🇵🇭', code: 'PHP', value: 9.59 },
+        { flag: '🇻🇳', code: 'VND', value: 3903 },
+        { flag: '🇹🇭', code: 'THB', value: 5.09 }
     ];
 
+    // 两个方向各自向同一家接口独立取数（ExchangeRate-API 公开中间价，每日 00:00 UTC 更新）：
+    //   人民币 → 外币：请求 base=CNY，读 USD / PHP / VND / THB
+    //   外币 → 人民币：分别请求 base=USD / PHP / VND / THB，读对应表里的 CNY
+    // 两个方向都是接口原始数值，不做倒数换算。
+    const RATE_SOURCES = [
+        base => `https://open.er-api.com/v6/latest/${base}`,
+        base => `https://api.exchangerate-api.com/v4/latest/${base}`
+    ];
+
+    let rateMode = 'cny2fx';
+    let cnyData = null;   // { date, table: { USD, PHP, VND, THB } } —— 1 CNY 折多少外币
+    let fxData = null;    // { date, table: { USD, PHP, VND, THB } } —— 1 单位外币折多少 CNY
+    let cnyLoading = false, fxLoading = false;
+
     function formatRate(val) {
-        return val >= 100 ? val.toFixed(2) : val.toFixed(4);
+        if (val === null || val === undefined || !isFinite(val) || val <= 0) return '--';
+        if (val >= 1000) return val.toFixed(0);
+        if (val >= 100) return val.toFixed(2);
+        if (val >= 0.01) return val.toFixed(4);
+        return val.toFixed(6);
     }
 
-    function renderRates(rateMap) {
+    function normalizeDate(raw) {
+        if (!raw) return '';
+        const d = new Date(raw);
+        if (isNaN(d.getTime())) return String(raw);
+        return `${d.getMonth() + 1}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    async function requestRateTable(base) {
+        let lastError = null;
+        for (let s = 0; s < RATE_SOURCES.length; s++) {
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const res = await fetch(RATE_SOURCES[s](base), { cache: 'no-store' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const rates = data.rates || data.conversion_rates;
+                    if (!rates || typeof rates !== 'object') throw new Error('接口未返回汇率表');
+                    return { date: normalizeDate(data.time_last_update_utc || data.date), rates };
+                } catch (e) {
+                    lastError = e;
+                    if (attempt === 0) await new Promise(r => setTimeout(r, 1200));
+                }
+            }
+        }
+        throw lastError || new Error('汇率接口不可用：' + base);
+    }
+
+    async function fetchCnyDirection() {
+        const res = await requestRateTable('CNY');
+        const table = {};
+        fallbackRates.forEach(r => {
+            const v = res.rates[r.code];
+            if (typeof v === 'number') table[r.code] = v;
+        });
+        cnyData = { date: res.date, table };
+    }
+
+    async function fetchFxDirection() {
+        const settled = await Promise.allSettled(fallbackRates.map(r => requestRateTable(r.code)));
+        const table = {};
+        let date = null, failed = 0;
+        settled.forEach((s, i) => {
+            const code = fallbackRates[i].code;
+            if (s.status === 'fulfilled') {
+                const v = s.value.rates['CNY'];
+                if (typeof v === 'number') table[code] = v;
+                date = date || s.value.date;
+            } else {
+                failed++;
+            }
+        });
+        if (failed === settled.length) throw new Error('外币兑人民币接口全部失败');
+        fxData = { date, table };
+    }
+
+    function renderRateRows() {
+        const loading = rateMode === 'cny2fx' ? cnyLoading : fxLoading;
         ratesList.innerHTML = '';
         fallbackRates.forEach(r => {
-            const val = rateMap && rateMap[r.code] ? formatRate(rateMap[r.code]) : r.value;
+            let val;
+            if (rateMode === 'cny2fx') {
+                val = cnyData ? cnyData.table[r.code] : r.value;   // 接口尚未成功时用兜底值
+            } else {
+                val = fxData ? fxData.table[r.code] : null;
+            }
+            const shown = loading ? '···' : formatRate(val);
             const row = document.createElement('div');
             row.className = 'rate-row';
-            row.innerHTML = `<span class="rate-flag">${r.flag}</span><span class="rate-code">${r.code}</span><span class="rate-dash"></span><span class="rate-value">${val}</span>`;
+            row.innerHTML = `<span class="rate-flag">${r.flag}</span><span class="rate-code">${r.code}</span><span class="rate-dash"></span><span class="rate-value">${shown}</span>`;
             ratesList.appendChild(row);
         });
+        updateRateLabels();
     }
 
-    async function fetchRates() {
+    function updateRateLabels() {
+        const loading = rateMode === 'cny2fx' ? cnyLoading : fxLoading;
+        if (rateMode === 'cny2fx') {
+            rateTitle.textContent = '💱 人民币 → 外币';
+            rateNote.textContent = loading ? '正在请求接口…' : (cnyData ? `接口中间价 · ${cnyData.date}` : '接口不可用 · 兜底数据');
+        } else {
+            rateTitle.textContent = '💱 外币 → 人民币';
+            rateNote.textContent = loading ? '正在请求接口…' : (fxData ? `接口中间价 · ${fxData.date}` : '接口不可用');
+        }
+        rateSwapBtn.textContent = '🔄 互换';
+        rateSwapBtn.disabled = loading;
+    }
+
+    rateSwapBtn.addEventListener('click', () => {
+        rateMode = rateMode === 'cny2fx' ? 'fx2cny' : 'cny2fx';
+        renderRateRows();
+        refreshRates();     // 切到哪个方向，就再请求哪个方向的接口
+        showUI();
+    });
+
+    async function refreshRates() {
+        if (rateMode === 'cny2fx') {
+            if (cnyLoading) return;
+            cnyLoading = true;
+        } else {
+            if (fxLoading) return;
+            fxLoading = true;
+        }
+        renderRateRows();
         try {
-            const res = await fetch('https://api.frankfurter.app/latest?from=CNY');
-            if (!res.ok) throw new Error('汇率接口请求失败');
-            const data = await res.json();
-            renderRates(data.rates);
+            if (rateMode === 'cny2fx') await fetchCnyDirection();
+            else await fetchFxDirection();
         } catch (e) {
-            console.warn('汇率获取失败，使用静态数据:', e.message);
-            renderRates(null);
+            console.warn('汇率获取失败:', e.message);
+        } finally {
+            cnyLoading = false;
+            fxLoading = false;
+            renderRateRows();
         }
     }
 
-    function scheduleNextRateFetch() {
-        const now = new Date();
-        const next8 = new Date(now);
-        next8.setHours(8, 0, 0, 0);
-        if (next8 <= now) next8.setDate(next8.getDate() + 1);
-        const delay = next8 - now;
-        setTimeout(() => {
-            fetchRates();
-            setInterval(fetchRates, 24 * 60 * 60 * 1000);
-        }, delay);
-    }
-    fetchRates();
-    scheduleNextRateFetch();
+    refreshRates();
+    setInterval(refreshRates, 60 * 60 * 1000);   // 每小时刷新当前方向
 
     updateResolution();
     window.addEventListener('resize', updateResolution);
