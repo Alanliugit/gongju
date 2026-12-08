@@ -268,7 +268,7 @@ body.show-ui .card-panel.open { opacity: 1; visibility: visible; transform: none
 .modal-actions button.primary { background: rgba(90,150,255,0.35); border-color: rgba(120,180,255,0.6); }
 .modal-actions button:hover { background: rgba(255,255,255,0.18); }
 
-.controls { position: fixed; bottom: 3vh; right: 3vw; z-index: 100; display: flex; gap: 1.5vw; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; pointer-events: none; }
+.controls { position: fixed; bottom: 3vh; right: 3vw; z-index: 100; display: flex; gap: 1.5vw; flex-wrap: wrap; justify-content: flex-end; max-width: 94vw; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; pointer-events: none; }
 body.show-ui .controls { opacity: 1; visibility: visible; pointer-events: auto; }
 .ctrl-btn { background: rgba(0,0,0,0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 0.8vh 1.8vw; border-radius: 40px; font-size: clamp(0.8rem, 1vw, 1rem); cursor: pointer; transition: all 0.2s; letter-spacing: 0.1em; white-space: nowrap; }
 .ctrl-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.6); transform: scale(1.05); }
@@ -355,6 +355,79 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
   .colon { font-size: clamp(1.2rem, 3.8vh, 2rem); }
   .info-block { font-size: 0.72rem; }
   .controls { bottom: calc(1vh + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ========== 开市倒计时 ========== */
+.market-countdown {
+  position: fixed; inset: 0; z-index: 300;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, rgba(40,13,6,0.78) 0%, rgba(0,0,0,0.93) 70%);
+  backdrop-filter: blur(8px);
+  opacity: 0; transition: opacity .25s ease; pointer-events: none;
+}
+.market-countdown.show { display: flex; opacity: 1; }
+.mc-label {
+  font-size: clamp(0.8rem, 1.5vw, 1.35rem);
+  letter-spacing: 0.32em; color: #ffb066;
+  text-shadow: 0 0 20px rgba(255,120,40,0.65);
+  margin-bottom: 1.4vh; text-align: center; padding: 0 6vw;
+}
+.mc-num {
+  font-size: clamp(4.2rem, 23vmin, 20rem);
+  font-weight: 900; line-height: 1; color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 30px rgba(255,140,60,0.8), 0 0 90px rgba(255,60,20,0.45);
+}
+.mc-num.pulse { animation: mcPulse 1s ease-out; }
+@keyframes mcPulse {
+  0%   { transform: scale(1.42); opacity: 0.6; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.mc-sub {
+  margin-top: 1.6vh; font-size: clamp(0.76rem, 1.3vw, 1.08rem);
+  letter-spacing: 0.2em; color: #ffd7a6; opacity: 0.9;
+}
+.mc-line {
+  width: min(48vw, 320px); height: 1px; margin-top: 2.2vh;
+  background: linear-gradient(90deg, transparent, rgba(255,150,80,0.9), transparent);
+}
+
+/* ========== 烟花 & 吉言 ========== */
+.fx-dim {
+  position: fixed; inset: 0; z-index: 305; display: none;
+  background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.8) 70%);
+  pointer-events: none;
+}
+.fx-dim.show { display: block; }
+.fx-canvas { position: fixed; inset: 0; z-index: 310; display: none; pointer-events: none; }
+.fx-canvas.show { display: block; }
+.fx-blessing {
+  position: fixed; inset: 0; z-index: 320;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; pointer-events: none; padding: 0 5vw;
+}
+.fx-blessing.show { display: flex; }
+.fx-main {
+  font-size: clamp(2.2rem, 10.5vw, 8.6rem);
+  font-weight: 900; letter-spacing: 0.1em; line-height: 1.15;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffd75a 34%, #ff9a3c 66%, #ff4747 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(0,0,0,0.9)) drop-shadow(0 0 44px rgba(0,0,0,0.65)) drop-shadow(0 0 26px rgba(255,150,50,0.5));
+  animation: blessIn .55s cubic-bezier(.18,1.5,.4,1) both, blessGlow 1.5s ease-in-out infinite alternate;
+}
+.fx-sub {
+  margin-top: 1.8vh; font-size: clamp(0.76rem, 1.4vw, 1.15rem);
+  letter-spacing: 0.3em; color: #ffe9b8;
+  text-shadow: 0 0 18px rgba(255,170,80,0.6);
+}
+@keyframes blessIn {
+  0%   { transform: scale(0.42); }
+  70%  { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes blessGlow {
+  from { filter: drop-shadow(0 0 18px rgba(0,0,0,0.9)) drop-shadow(0 0 44px rgba(0,0,0,0.65)) drop-shadow(0 0 20px rgba(255,150,50,0.4)); }
+  to   { filter: drop-shadow(0 0 22px rgba(0,0,0,0.95)) drop-shadow(0 0 54px rgba(0,0,0,0.7)) drop-shadow(0 0 46px rgba(255,120,30,0.85)); }
 }
 </style>
 </head>
@@ -458,8 +531,25 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
     <button class="ctrl-btn" id="muteBtn">🔊 声音开</button>
     <button class="ctrl-btn" id="fullscreenBtn">⛶ 全屏</button>
     <button class="ctrl-btn" id="cardsBtn">🃏 卡片设置</button>
+    <button class="ctrl-btn" id="demoVoiceBtn">🎙 试听报时</button>
+    <button class="ctrl-btn" id="demoMarketBtn">🥁 试听开市</button>
+    <button class="ctrl-btn" id="demoCloseBtn">🌇 试听收盘</button>
 </div>
 <div class="resolution-badge" id="resolutionBadge"></div>
+
+<div class="market-countdown" id="marketCountdown">
+    <div class="mc-label" id="mcLabel">距 上午盘 开盘 还有</div>
+    <div class="mc-num" id="mcNum">10</div>
+    <div class="mc-sub" id="mcSub">A 股 · 09:30 / 13:00 开盘</div>
+    <div class="mc-line"></div>
+</div>
+
+<div class="fx-dim" id="fxDim"></div>
+<canvas class="fx-canvas" id="fxCanvas"></canvas>
+<div class="fx-blessing" id="fxBlessing">
+    <div class="fx-main" id="fxMain">一路长虹</div>
+    <div class="fx-sub" id="fxSub">开 市 大 吉 · 红 盘 高 照</div>
+</div>
 
 <div class="card-panel" id="cardPanel">
     <div class="card-panel-title">🃏 卡片设置 <span>最多 4 张</span></div>
@@ -491,7 +581,9 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         let audioCtx = null;
         let enabled = true;
         let mode = 'flip';
-        let lastChimeHour = -1;
+        let lastSpokenKey = '';
+        let activated = false;
+        let zhVoice = null;
 
         function getCtx() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -533,19 +625,180 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
             osc.start(now); osc.stop(now + 0.04);
         }
 
-        function playHourlyChime() {
-            if (!enabled) return;
-            const ctx = getCtx(); const base = ctx.currentTime;
-            [0, 0.35, 0.7].forEach((offset, i) => {
-                const osc = ctx.createOscillator(); const gain = ctx.createGain();
+        // ---------- 小工具：噪声缓冲 ----------
+        function makeNoise(duration) {
+            const ctx = getCtx();
+            const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+            return buf;
+        }
+
+        // ---------- 开市 / 收盘钟声 ----------
+        function bellStrike(t0, strength, pitch, len) {
+            const ctx = getCtx();
+
+            // 敲击瞬间的金属撞击噪声
+            const hit = ctx.createBufferSource();
+            hit.buffer = makeNoise(0.18);
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 2600 * pitch; bp.Q.value = 0.9;
+            const hg = ctx.createGain();
+            hg.gain.setValueAtTime(0.45 * strength, t0);
+            hg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+            hit.connect(bp).connect(hg).connect(ctx.destination);
+            hit.start(t0); hit.stop(t0 + 0.2);
+
+            // 金属泛音（模仿铜锣 / 开市钟）
+            const partials = [
+                { f: 523.25, a: 0.50, d: 1.9 },
+                { f: 784.00, a: 0.32, d: 1.6 },
+                { f: 1046.50, a: 0.20, d: 1.3 },
+                { f: 1568.00, a: 0.13, d: 1.0 },
+                { f: 2093.00, a: 0.08, d: 0.8 }
+            ];
+            partials.forEach(p => {
+                const osc = ctx.createOscillator(); const g = ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(i === 2 ? 880 : 660, base + offset);
-                gain.gain.setValueAtTime(0, base + offset);
-                gain.gain.linearRampToValueAtTime(0.15, base + offset + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.001, base + offset + 0.4);
-                osc.connect(gain).connect(ctx.destination);
-                osc.start(base + offset); osc.stop(base + offset + 0.45);
+                const f = p.f * pitch;
+                osc.frequency.setValueAtTime(f * (1 + (Math.random() - 0.5) * 0.012), t0);
+                osc.frequency.exponentialRampToValueAtTime(f * 0.97, t0 + p.d);
+                g.gain.setValueAtTime(0, t0);
+                g.gain.linearRampToValueAtTime(p.a * strength, t0 + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.001, t0 + p.d * len);
+                osc.connect(g).connect(ctx.destination);
+                osc.start(t0); osc.stop(t0 + p.d * len + 0.05);
             });
+        }
+
+        function playGong() {
+            if (!enabled) return;
+            const ctx = getCtx(); const t0 = ctx.currentTime;
+            bellStrike(t0, 1, 1, 1);
+
+            // 低频“锣腔”嗡鸣
+            const low = ctx.createOscillator(); const lg = ctx.createGain();
+            low.type = 'triangle';
+            low.frequency.setValueAtTime(110, t0);
+            lg.gain.setValueAtTime(0, t0);
+            lg.gain.linearRampToValueAtTime(0.30, t0 + 0.03);
+            lg.gain.exponentialRampToValueAtTime(0.001, t0 + 1.4);
+            low.connect(lg).connect(ctx.destination);
+            low.start(t0); low.stop(t0 + 1.5);
+        }
+
+        // 收盘钟：音高更低、两响
+        function playClosingBell() {
+            if (!enabled) return;
+            const ctx = getCtx(); const t0 = ctx.currentTime;
+            bellStrike(t0, 1, 0.76, 1.25);
+            bellStrike(t0 + 0.9, 0.85, 0.76, 1.25);
+        }
+
+        // ---------- 烟花爆响 ----------
+        let lastBoomAt = 0;
+        function playBoom(scale) {
+            if (!enabled) return;
+            const ctx = getCtx(); const t0 = ctx.currentTime;
+            if (t0 - lastBoomAt < 0.1) return;
+            lastBoomAt = t0;
+            const k = Math.max(0.35, Math.min(1.1, scale || 1));
+
+            const boom = ctx.createBufferSource();
+            boom.buffer = makeNoise(0.55);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.value = 280;
+            const bg = ctx.createGain();
+            bg.gain.setValueAtTime(0.50 * k, t0);
+            bg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.5);
+            boom.connect(lp).connect(bg).connect(ctx.destination);
+            boom.start(t0); boom.stop(t0 + 0.6);
+
+            const crack = ctx.createBufferSource();
+            crack.buffer = makeNoise(0.8);
+            const hp = ctx.createBiquadFilter();
+            hp.type = 'highpass'; hp.frequency.value = 2400;
+            const cg = ctx.createGain();
+            cg.gain.setValueAtTime(0.14 * k, t0 + 0.06);
+            cg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.75);
+            crack.connect(hp).connect(cg).connect(ctx.destination);
+            crack.start(t0 + 0.06); crack.stop(t0 + 0.85);
+        }
+
+        // ---------- 倒计时滴答 ----------
+        function playCountTick(strong) {
+            if (!enabled) return;
+            const ctx = getCtx(); const now = ctx.currentTime;
+            const osc = ctx.createOscillator(); const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(strong ? 1080 : 780, now);
+            g.gain.setValueAtTime(0.13, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(g).connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.13);
+        }
+
+        // ---------- 整点语音报时（真人语音合成） ----------
+        const CN_DIGIT = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+        function cnHour(h) {
+            const n = h % 12 === 0 ? 12 : h % 12;
+            return n <= 10 ? CN_DIGIT[n] : '十' + CN_DIGIT[n - 10];
+        }
+
+        function cnMinute(m) {
+            if (m === 0) return '';
+            if (m < 10) return '零' + CN_DIGIT[m] + '分';
+            if (m < 20) return '十' + (m % 10 ? CN_DIGIT[m % 10] : '') + '分';
+            return CN_DIGIT[Math.floor(m / 10)] + '十' + (m % 10 ? CN_DIGIT[m % 10] : '') + '分';
+        }
+
+        function periodOf(h) {
+            if (h < 6) return '凌晨';
+            if (h < 12) return '上午';
+            if (h === 12) return '中午';
+            if (h < 18) return '下午';
+            return '晚上';
+        }
+
+        function buildTimeText(date) {
+            const h = date.getHours(), m = date.getMinutes();
+            const minute = cnMinute(m);
+            return `现在是北京时间，${periodOf(h)}${cnHour(h)}点${minute === '' ? '整' : minute}`;
+        }
+
+        function pickVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const zh = voices.filter(v => /zh|cmn|chinese/i.test((v.lang || '') + ' ' + (v.name || '')));
+            zhVoice = zh.find(v => /Xiaoxiao|Xiaoyi|Huihui|Tingting|Yaoyao|Yunxi|Yunjian|Female|女/i.test(v.name || '')) || zh[0] || null;
+        }
+
+        if ('speechSynthesis' in window) {
+            pickVoice();
+            if (typeof window.speechSynthesis.addEventListener === 'function') {
+                window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+            }
+        }
+
+        function speak(text) {
+            if (!enabled || !activated) return;
+            if (!('speechSynthesis' in window)) return;
+            try {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'zh-CN';
+                u.rate = 0.94;
+                u.pitch = 1.06;
+                u.volume = 1;
+                if (zhVoice) { try { u.voice = zhVoice; } catch (e) {} }
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function speakTime(date) {
+            speak(buildTimeText(date || new Date()));
         }
 
         return {
@@ -553,16 +806,324 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
             isEnabled() { return enabled; },
             setMode(m) { mode = m; },
             getMode() { return mode; },
-            playFlip, playTick, playHourlyChime,
+            playFlip, playTick,
+            playGong, playClosingBell, playBoom, playCountTick,
+            speakTime,
             checkHourly(date) {
                 const h = date.getHours(), m = date.getMinutes(), s = date.getSeconds();
-                if (m === 0 && s === 0 && h !== lastChimeHour) {
-                    lastChimeHour = h;
-                    playHourlyChime();
+                const key = date.toDateString() + '#' + h;
+                // 13:00、15:00 由开市/收盘庆典接管，避免语音和钟声叠在一起
+                if (m === 0 && (h === 13 || h === 15)) return;
+                if (m === 0 && s <= 8 && key !== lastSpokenKey && activated) {
+                    lastSpokenKey = key;
+                    speakTime(date);
                 }
             },
-            unlock() { getCtx(); }
+            unlock() {
+                activated = true;
+                getCtx();
+                if ('speechSynthesis' in window) {
+                    try {
+                        const u = new SpeechSynthesisUtterance('　');
+                        u.lang = 'zh-CN';
+                        u.volume = 0;
+                        window.speechSynthesis.speak(u);
+                    } catch (e) {}
+                }
+            }
         };
+    })();
+
+    // ========== 开市倒计时 · 敲锣 · 烟花庆典 ==========
+    const MarketFX = (function() {
+        const overlay = document.getElementById('marketCountdown');
+        const labelEl = document.getElementById('mcLabel');
+        const numEl = document.getElementById('mcNum');
+        const subLineEl = document.getElementById('mcSub');
+        const canvas = document.getElementById('fxCanvas');
+        const ctx2d = canvas.getContext('2d');
+        const dimEl = document.getElementById('fxDim');
+        const blessingBox = document.getElementById('fxBlessing');
+        const mainEl = document.getElementById('fxMain');
+        const subEl = document.getElementById('fxSub');
+
+        const EVENTS = [
+            { h: 9, m: 30, kind: 'open', label: '上午盘' },
+            { h: 13, m: 0, kind: 'open', label: '下午盘' },
+            { h: 15, m: 0, kind: 'close', label: '收盘' }
+        ];
+
+        // 工作日休市日（周末已单独排除）
+        // 2026 年取自《上海证券交易所 2026 年部分节假日休市安排》，2027 年取自国务院 2027 年节假日安排
+        // 2028 年及以后暂无安排，会自动退化为“仅排除周末”
+        const HOLIDAYS = new Set([
+            '2026-01-01', '2026-01-02',
+            '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-23',
+            '2026-04-06',
+            '2026-05-01', '2026-05-04', '2026-05-05',
+            '2026-06-19',
+            '2026-09-25',
+            '2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07',
+            '2027-01-01',
+            '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12',
+            '2027-04-05',
+            '2027-05-03', '2027-05-04', '2027-05-05',
+            '2027-06-09',
+            '2027-09-15',
+            '2027-10-01', '2027-10-04', '2027-10-05', '2027-10-06', '2027-10-07'
+        ]);
+
+        const OPEN_BLESSINGS = ['一路长虹', '牛气冲天', '开门红', '节节高升', '涨停满堂', '涨势如虹', '红盘高照', '牛转乾坤', '财源广进', '金玉满堂', '步步高升', '利好连连'];
+        const OPEN_SUBS = ['开 市 大 吉 · 红 盘 高 照', '股 市 长 红 · 牛 市 常 在', '一 飞 冲 天 · 全 线 飘 红', '财 源 广 进 · 收 盘 见 喜'];
+        const CLOSE_BLESSINGS = ['满载而归', '收盘大吉', '红盘报收', '落袋为安', '收官大吉', '明日再战', '稳健收红', '收益满满', '一路向好', '红盘收官'];
+        const CLOSE_SUBS = ['收 盘 大 吉 · 明 日 再 战', '落 袋 为 安 · 红 盘 收 官', '今 日 收 官 · 明 日 再 涨', '稳 中 有 升 · 收 益 满 满'];
+
+        let currentBlessings = OPEN_BLESSINGS;
+        let currentSubs = OPEN_SUBS;
+
+        let lastOpenKey = '';
+        let lastShownSec = -1;
+        let demoInterval = null;
+        let demoRunning = false;
+        let blessTimer = null;
+        let blessStopTimer = null;
+
+        let rockets = [], sparks = [], rafId = null, fxEndAt = 0, lastLaunchAt = 0;
+
+        function pad2(n) {
+            return n < 10 ? '0' + n : '' + n;
+        }
+
+        function isTradingDay(d) {
+            const w = d.getDay();
+            if (w < 1 || w > 5) return false;
+            const key = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+            return !HOLIDAYS.has(key);
+        }
+
+        function showCountdown(sec, label, isDemo, kind) {
+            overlay.classList.add('show');
+            const isClose = kind === 'close';
+            labelEl.textContent = (isDemo ? '演示 · ' : '') + '距 ' + label + (isClose ? '' : ' 开盘') + ' 还有';
+            subLineEl.textContent = isClose ? 'A 股 · 15:00 收盘' : 'A 股 · 09:30 / 13:00 开盘';
+            if (lastShownSec !== sec) {
+                lastShownSec = sec;
+                numEl.textContent = sec;
+                numEl.classList.remove('pulse');
+                void numEl.offsetWidth;
+                numEl.classList.add('pulse');
+                SoundManager.playCountTick(sec === 1);
+            }
+        }
+
+        function hideCountdown() {
+            overlay.classList.remove('show');
+            lastShownSec = -1;
+        }
+
+        /* ---------- 全屏烟花 ---------- */
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const w = window.innerWidth, h = window.innerHeight;
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function launchRocket() {
+            const w = window.innerWidth, h = window.innerHeight;
+            rockets.push({
+                x: w * (0.1 + Math.random() * 0.8),
+                y: h + 8,
+                vx: (Math.random() - 0.5) * 0.8,
+                vy: -(Math.random() * 3.5 + 9) * (h / 900),
+                targetY: h * (0.1 + Math.random() * 0.4),
+                hue: Math.floor(Math.random() * 360)
+            });
+        }
+
+        function explode(r) {
+            const count = 44 + Math.floor(Math.random() * 36);
+            const power = (2.2 + Math.random() * 2.2) * Math.min(window.innerWidth, window.innerHeight) / 760;
+            for (let i = 0; i < count; i++) {
+                const ang = (Math.PI * 2 * i) / count + Math.random() * 0.14;
+                const spd = power * (0.6 + Math.random() * 0.7);
+                sparks.push({
+                    x: r.x, y: r.y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    life: 1,
+                    decay: 0.011 + Math.random() * 0.015,
+                    hue: (r.hue + (Math.random() - 0.5) * 46 + 360) % 360,
+                    size: 1.5 + Math.random() * 1.7
+                });
+            }
+            SoundManager.playBoom(0.55 + Math.min(1, power / 4) * 0.6);
+        }
+
+        let lastTs = 0;
+
+        function frame(ts) {
+            const w = window.innerWidth, h = window.innerHeight;
+            const dt = lastTs ? Math.min(2.4, Math.max(0.6, (ts - lastTs) / 16.7)) : 1;
+            lastTs = ts;
+
+            // 用 destination-out 做拖尾：只淡化已画内容，保持画布透明
+            ctx2d.globalCompositeOperation = 'destination-out';
+            ctx2d.fillStyle = 'rgba(0,0,0,0.16)';
+            ctx2d.fillRect(0, 0, w, h);
+            ctx2d.globalCompositeOperation = 'lighter';
+
+            const now = performance.now();
+            if (now < fxEndAt - 3400 && now - lastLaunchAt > 260) {
+                lastLaunchAt = now;
+                launchRocket();
+                if (Math.random() < 0.6) launchRocket();
+            }
+
+            for (let i = rockets.length - 1; i >= 0; i--) {
+                const r = rockets[i];
+                r.x += r.vx * dt; r.y += r.vy * dt; r.vy *= Math.pow(0.995, dt);
+                ctx2d.beginPath();
+                ctx2d.fillStyle = 'hsla(' + r.hue + ',100%,80%,0.95)';
+                ctx2d.arc(r.x, r.y, 2.1, 0, Math.PI * 2);
+                ctx2d.fill();
+                if (r.y <= r.targetY) { explode(r); rockets.splice(i, 1); }
+            }
+
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const p = sparks[i];
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                p.vx *= Math.pow(0.984, dt);
+                p.vy = p.vy * Math.pow(0.984, dt) + 0.055 * dt;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) { sparks.splice(i, 1); continue; }
+                ctx2d.beginPath();
+                ctx2d.fillStyle = 'hsla(' + p.hue + ',100%,' + Math.round(55 + p.life * 28) + '%,' + p.life.toFixed(3) + ')';
+                ctx2d.arc(p.x, p.y, p.size * Math.max(0.45, p.life), 0, Math.PI * 2);
+                ctx2d.fill();
+            }
+
+            ctx2d.globalCompositeOperation = 'source-over';
+
+            if (now < fxEndAt) {
+                rafId = requestAnimationFrame(frame);
+            } else {
+                ctx2d.clearRect(0, 0, w, h);
+                canvas.classList.remove('show');
+                dimEl.classList.remove('show');
+                rockets = []; sparks = []; rafId = null;
+            }
+        }
+
+        function startFireworks() {
+            resizeCanvas();
+            canvas.classList.add('show');
+            dimEl.classList.add('show');
+            rockets = []; sparks = [];
+            fxEndAt = performance.now() + 8500;
+            lastLaunchAt = 0;
+            lastTs = 0;
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(frame);
+        }
+
+        /* ---------- 随机股市吉言 ---------- */
+        function setBlessingSet(kind) {
+            if (kind === 'close') { currentBlessings = CLOSE_BLESSINGS; currentSubs = CLOSE_SUBS; }
+            else { currentBlessings = OPEN_BLESSINGS; currentSubs = OPEN_SUBS; }
+        }
+
+        function renderBlessing(first) {
+            mainEl.textContent = currentBlessings[Math.floor(Math.random() * currentBlessings.length)];
+            if (first) subEl.textContent = currentSubs[Math.floor(Math.random() * currentSubs.length)];
+            mainEl.style.animation = 'none';
+            void mainEl.offsetWidth;
+            mainEl.style.animation = '';
+        }
+
+        function startBlessing() {
+            blessingBox.classList.add('show');
+            renderBlessing(true);
+            clearInterval(blessTimer);
+            clearTimeout(blessStopTimer);
+            blessTimer = setInterval(() => renderBlessing(false), 1600);
+            blessStopTimer = setTimeout(stopBlessing, 8200);
+        }
+
+        function stopBlessing() {
+            clearInterval(blessTimer); blessTimer = null;
+            clearTimeout(blessStopTimer); blessStopTimer = null;
+            blessingBox.classList.remove('show');
+        }
+
+        /* ---------- 庆典：钟声 + 烟花 + 吉言 ---------- */
+        function celebrate(kind, label) {
+            setBlessingSet(kind);
+            if (kind === 'close') SoundManager.playClosingBell();
+            else SoundManager.playGong();
+            setTimeout(() => SoundManager.playBoom(1), kind === 'close' ? 1050 : 140);
+            startFireworks();
+            startBlessing();
+            if (label) console.log('[market] 庆典：' + (kind === 'close' ? '收盘' : '开市') + ' · ' + label);
+        }
+
+        /* ---------- 自动检测：开盘 / 收盘前 10 秒，以及刚发生时 ---------- */
+        function tick(now) {
+            if (demoRunning) return;
+            if (!isTradingDay(now)) { hideCountdown(); return; }
+
+            let matched = null, justHappened = null;
+            EVENTS.forEach(e => {
+                const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), e.h, e.m, 0, 0);
+                const diff = Math.ceil((t - now) / 1000);
+                if (diff > 0 && diff <= 10) matched = { diff, kind: e.kind, label: e.label };
+                if (diff <= 0 && diff > -3) justHappened = { kind: e.kind, label: e.label, key: now.toDateString() + '#' + e.label };
+            });
+
+            if (matched) { showCountdown(matched.diff, matched.label, false, matched.kind); return; }
+            if (justHappened) {
+                hideCountdown();
+                if (lastOpenKey !== justHappened.key) {
+                    lastOpenKey = justHappened.key;
+                    celebrate(justHappened.kind, justHappened.label);
+                }
+                return;
+            }
+            hideCountdown();
+        }
+
+        /* ---------- 手动演示 ---------- */
+        function stopDemo() {
+            if (demoInterval) { clearInterval(demoInterval); demoInterval = null; }
+            demoRunning = false;
+        }
+
+        function startDemo(kind) {
+            stopDemo();
+            hideCountdown();
+            stopBlessing();
+            dimEl.classList.remove('show');
+            demoRunning = true;
+            const isClose = kind === 'close';
+            const label = isClose ? '收盘' : '上午盘';
+            let sec = 10;
+            showCountdown(sec, label, true, kind);
+            demoInterval = setInterval(() => {
+                sec -= 1;
+                if (sec > 0) {
+                    showCountdown(sec, label, true, kind);
+                } else {
+                    stopDemo();
+                    hideCountdown();
+                    celebrate(kind, '演示');
+                }
+            }, 1000);
+        }
+
+        return { tick, startDemo, stopDemo, celebrate };
     })();
 
     // ========== 动态背景引擎 ==========
@@ -989,6 +1550,29 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         showUI();
     });
 
+    // ========== 手动试听：整点报时 / 开市庆典 ==========
+    const demoVoiceBtn = document.getElementById('demoVoiceBtn');
+    const demoMarketBtn = document.getElementById('demoMarketBtn');
+
+    demoVoiceBtn.addEventListener('click', () => {
+        SoundManager.unlock();
+        SoundManager.speakTime(new Date());
+        showUI();
+    });
+
+    demoMarketBtn.addEventListener('click', () => {
+        SoundManager.unlock();
+        MarketFX.startDemo('open');
+        showUI();
+    });
+
+    const demoCloseBtn = document.getElementById('demoCloseBtn');
+    demoCloseBtn.addEventListener('click', () => {
+        SoundManager.unlock();
+        MarketFX.startDemo('close');
+        showUI();
+    });
+
     document.addEventListener('click', () => SoundManager.unlock(), { once: true });
     document.addEventListener('keydown', () => SoundManager.unlock(), { once: true });
 
@@ -1115,6 +1699,7 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
         const s = d.getSeconds().toString().padStart(2, '0');
         if (SoundManager.getMode() === 'tick') SoundManager.playTick();
         SoundManager.checkHourly(d);
+        MarketFX.tick(d);
         flipTo('hourTens', h[0]);
         flipTo('hourOnes', h[1]);
         flipTo('minTens', m[0]);
