@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>动态屏保 · 黑色3D · 记分牌翻页时钟</title>
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.4/lunar.min.js"></script>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; }
-body { overflow: hidden; height: 100vh; width: 100vw; background: #000; color: #fff; cursor: none; transition: cursor 0.2s; }
+body { overflow: hidden; height: 100vh; height: 100dvh; width: 100vw; background: #000; color: #fff; cursor: none; transition: cursor 0.2s; }
 body.show-ui { cursor: default; }
 
 /* ========== 黑色3D动态背景 ========== */
@@ -276,16 +276,85 @@ body.show-ui .controls { opacity: 1; visibility: visible; pointer-events: auto; 
 .resolution-badge { position: fixed; top: 2vh; right: 2vw; z-index: 100; font-size: 0.8rem; color: rgba(255,255,255,0.4); background: rgba(0,0,0,0.3); padding: 0.3vh 1vw; border-radius: 20px; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; pointer-events: none; }
 body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
 
-@media (max-width: 900px) {
-  .info-panels { flex-direction: column; align-items: center; gap: 1.2vh; }
-  .panel-card { width: 100%; max-width: 340px; height: auto; min-height: 180px; }
-  .flip-unit { width: clamp(3.5rem, 9vw, 8rem); height: clamp(5rem, 12vw, 11rem); }
+/* ========== 平板 / 手机 自适应 ========== */
+@media (max-width: 1180px) {
+  .screen { height: 100dvh; padding: 2vh 3vw; gap: 1.2vh; }
+  .info-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(8px, 1.4vh, 16px);
+    width: min(100%, 760px);
+    margin: 0 auto;
+    align-items: stretch;
+  }
+  .panel-card {
+    width: auto;
+    height: auto;
+    min-height: clamp(132px, 17vh, 200px);
+    padding: 1.1vh 1.4vw;
+    border-radius: 16px;
+  }
+  .panel-card .panel-title { font-size: clamp(0.66rem, 1.1vw, 0.82rem); margin-bottom: 0.7vh; }
+  .flip-unit { width: clamp(3.4rem, 10.5vmin, 7rem); height: clamp(4.8rem, 14vmin, 9.4rem); }
   .flip-unit .top-static .digit-half,
   .flip-unit .bottom-static .digit-half,
-  .flip-unit .flip-page .face .digit-half { font-size: clamp(2.5rem, 7vw, 7rem); }
-  .colon { font-size: clamp(2rem, 5vw, 5rem); }
-  .top-info { gap: 1vw; flex-wrap: wrap; }
-  .info-block { font-size: 0.9rem; }
+  .flip-unit .flip-page .face .digit-half { font-size: clamp(2.1rem, 8vmin, 5.4rem); }
+  .colon { font-size: clamp(1.8rem, 5.4vmin, 3.8rem); margin: 0 0.2vw; }
+  .flip-clock { gap: 0.6vw; }
+  .top-info { gap: 1.6vw; flex-wrap: wrap; }
+  .info-block { font-size: clamp(0.78rem, 1.5vw, 1.15rem); letter-spacing: 0.08em; }
+  .controls {
+    left: 0; right: 0;
+    bottom: calc(2vh + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .ctrl-btn { padding: 8px 14px; font-size: 0.82rem; }
+  .resolution-badge { font-size: 0.7rem; top: calc(1.2vh + env(safe-area-inset-top, 0px)); right: 3vw; }
+  .card-panel {
+    right: 3vw;
+    width: min(300px, 90vw);
+    bottom: calc(10vh + env(safe-area-inset-bottom, 0px));
+    padding: 1.2vh 3vw;
+  }
+}
+
+@media (max-width: 600px) {
+  .screen { padding: 1.4vh 3.5vw calc(1.4vh + env(safe-area-inset-bottom, 0px)); gap: 0.9vh; }
+  .info-panels { width: 100%; gap: 8px; }
+  .panel-card { min-height: 120px; padding: 8px 9px; border-radius: 14px; font-size: 0.8rem; }
+  .panel-card .panel-title { font-size: 0.64rem; letter-spacing: 0.1em; margin-bottom: 5px; padding-bottom: 3px; }
+  .flip-unit { width: clamp(2.6rem, 11.6vw, 3.5rem); height: clamp(3.7rem, 16.5vw, 4.9rem); border-radius: 8px; }
+  .flip-unit .top-static .digit-half,
+  .flip-unit .bottom-static .digit-half,
+  .flip-unit .flip-page .face .digit-half { font-size: clamp(1.7rem, 8.2vw, 2.5rem); }
+  .colon { font-size: clamp(1.5rem, 6.6vw, 2.2rem); margin: 0 1px; }
+  .flip-clock { gap: 0.4vw; }
+  .flip-group { gap: 0.3vw; }
+  .top-info { gap: 6px; }
+  .info-block { font-size: 0.74rem; letter-spacing: 0.04em; padding: 0.2vh 0; }
+  .weather-day .weather-icon { font-size: 1.4em; }
+  .stock-slot { padding: 3px 0; }
+  .stock-mini { height: 34px !important; }
+  .ctrl-btn { padding: 7px 11px; font-size: 0.74rem; letter-spacing: 0.04em; }
+  .card-panel { width: min(320px, 92vw); }
+}
+
+/* 横屏手机：卡片 4 列一排、时钟更小 */
+@media (max-height: 540px) and (orientation: landscape) {
+  .screen { padding: 1vh 2vw; gap: 0.8vh; }
+  .info-panels { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 900px); gap: 8px; }
+  .panel-card { min-height: 0; padding: 6px 8px; font-size: 0.72rem; }
+  .panel-card .panel-title { font-size: 0.6rem; }
+  .flip-unit { width: clamp(2.2rem, 5vw, 3rem); height: clamp(3rem, 8vh, 4.4rem); }
+  .flip-unit .top-static .digit-half,
+  .flip-unit .bottom-static .digit-half,
+  .flip-unit .flip-page .face .digit-half { font-size: clamp(1.4rem, 4.6vh, 2.3rem); }
+  .colon { font-size: clamp(1.2rem, 3.8vh, 2rem); }
+  .info-block { font-size: 0.72rem; }
+  .controls { bottom: calc(1vh + env(safe-area-inset-bottom, 0px)); }
 }
 </style>
 </head>
@@ -833,18 +902,55 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
     document.addEventListener('keydown', showUI);
     showUI();
 
+    function toast(msg) {
+        let el = document.getElementById('fsToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'fsToast';
+            el.style.cssText = 'position:fixed;left:50%;bottom:calc(14vh + env(safe-area-inset-bottom,0px));' +
+                'transform:translateX(-50%);background:rgba(0,0,0,.86);color:#dbe8ff;padding:10px 16px;' +
+                'border-radius:12px;font-size:13px;line-height:1.4;z-index:200;border:1px solid rgba(160,200,255,.35);' +
+                'box-shadow:0 10px 26px rgba(0,0,0,.5);transition:opacity .3s ease;opacity:1;max-width:80vw;text-align:center;';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => { el.style.opacity = '0'; }, 3000);
+    }
+
+    function isFullscreenNow() {
+        return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
     fullscreenBtn.addEventListener('click', () => {
-        if (!document.fullscreenElement) {
-            document.documentElement.requestFullscreen().catch(err => console.warn(err));
+        if (!isFullscreenNow()) {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (!req) {
+                toast('当前浏览器不支持网页全屏；iPhone / iPad 可点「分享 → 添加到主屏幕」，从桌面图标打开即为全屏');
+                showUI();
+                return;
+            }
+            try {
+                const p = req.call(el);
+                if (p && p.catch) p.catch(() => toast('该浏览器拒绝了全屏请求，可试试 F11 或浏览器菜单里的全屏'));
+            } catch (err) {
+                toast('该浏览器不支持全屏，可试试 F11');
+            }
         } else {
-            if (document.exitFullscreen) document.exitFullscreen();
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) exit.call(document);
         }
         showUI();
     });
-    document.addEventListener('fullscreenchange', () => {
-        fullscreenBtn.textContent = document.fullscreenElement ? '✕ 退出全屏' : '⛶ 全屏';
+
+    function syncFullscreenLabel() {
+        fullscreenBtn.textContent = isFullscreenNow() ? '✕ 退出全屏' : '⛶ 全屏';
         showUI();
-    });
+    }
+    document.addEventListener('fullscreenchange', syncFullscreenLabel);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenLabel);
 
     // ========== 背景切换按钮 ==========
     const bgModeBtn = document.getElementById('bgModeBtn');
