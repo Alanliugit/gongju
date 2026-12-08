@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>动态屏保 · 黑色3D · 记分牌翻页时钟</title>
+<script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.4/lunar.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; }
+body { overflow: hidden; height: 100vh; width: 100vw; background: #000; color: #fff; cursor: none; transition: cursor 0.2s; }
+body.show-ui { cursor: default; }
+
+/* ========== 黑色3D动态背景 ========== */
+.bg-3d { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; background: radial-gradient(circle at 50% 50%, #0a0a0a 0%, #000 100%); overflow: hidden; perspective: 800px; }
+.grid-3d { position: absolute; width: 200%; height: 200%; left: -50%; top: -50%; background-image: linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px); background-size: 80px 80px; transform: rotateX(60deg) rotateZ(0deg); animation: gridRotate 30s linear infinite; transform-style: preserve-3d; }
+@keyframes gridRotate { 0% { transform: rotateX(60deg) rotateZ(0deg) translateZ(-100px); } 100% { transform: rotateX(60deg) rotateZ(360deg) translateZ(-100px); } }
+.particle-3d { position: absolute; width: 100%; height: 100%; overflow: hidden; }
+.particle-3d span { position: absolute; display: block; border-radius: 50%; background: rgba(255,255,255,0.5); animation: floatParticle 12s ease-in-out infinite alternate; box-shadow: 0 0 20px rgba(255,255,255,0.3); }
+@keyframes floatParticle { 0% { transform: translateY(0) scale(1); opacity: 0.1; } 100% { transform: translateY(-80px) scale(1.5); opacity: 0.6; } }
+.ring-3d { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(255,255,255,0.08); animation: pulseRing3d 8s ease-out infinite; opacity: 0; }
+.ring-3d:nth-child(1) { width: 30vmin; height: 30vmin; animation-delay: 0s; }
+.ring-3d:nth-child(2) { width: 30vmin; height: 30vmin; animation-delay: 2s; }
+.ring-3d:nth-child(3) { width: 30vmin; height: 30vmin; animation-delay: 4s; }
+.ring-3d:nth-child(4) { width: 30vmin; height: 30vmin; animation-delay: 6s; }
+@keyframes pulseRing3d { 0% { width: 30vmin; height: 30vmin; opacity: 0.5; border-width: 2px; border-color: rgba(255,255,255,0.3); } 100% { width: 120vmin; height: 120vmin; opacity: 0; border-width: 1px; border-color: rgba(255,255,255,0); } }
+.glow-3d { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 70vmin; height: 70vmin; background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%); border-radius: 50%; animation: glowPulse 4s ease-in-out infinite alternate; }
+@keyframes glowPulse { 0% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; } 100% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; } }
+
+/* ========== 动态背景 Canvas 层 ========== */
+.bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
+.bg-canvas.active { opacity: 1; }
+
+/* ========== 主界面 ========== */
+.screen { position: relative; z-index: 10; width: 100vw; height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2vh 3vw; pointer-events: none; gap: 1.5vh; }
+.screen > * { pointer-events: auto; }
+
+.top-info { display: flex; justify-content: center; gap: 2.5vw; width: 100%; margin-bottom: 0.3vh; }
+.info-block { font-size: clamp(0.9rem, 1.8vw, 1.8rem); font-weight: 400; letter-spacing: 0.15em; color: #ddd; text-shadow: 0 0 20px rgba(255,255,255,0.3), 0 0 40px rgba(255,255,255,0.1); padding: 0.3vh 1vw; white-space: nowrap; }
+
+.clock-section { display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0.5vh 0; }
+.flip-clock { display: flex; align-items: center; gap: 1vw; background: transparent; padding: 0; }
+.flip-group { display: flex; gap: 0.2vw; }
+
+.flip-unit {
+    position: relative;
+    width: clamp(5rem, 12vw, 12rem);
+    height: clamp(7rem, 15vw, 15rem);
+    background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.9), inset 0 1px 2px rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.12);
+    perspective: 900px;
+    transform-style: preserve-3d;
+    overflow: hidden;
+}
+
+/* 上半静止层：全程不动，显示旧数字上半 */
+.flip-unit .top-static {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 50%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #1f1f1f 0%, #151515 100%);
+    border-radius: 12px 12px 0 0;
+    border-bottom: 1px solid rgba(0,0,0,0.9);
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+.flip-unit .top-static .digit-half {
+    width: 100%; height: 200%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(3.5rem, 9vw, 9rem);
+    font-weight: 800; color: #fff; -webkit-text-stroke: 2px #000;
+    line-height: 1; position: absolute; top: 0;
+}
+
+/* 下半静止层：立即换成新数字下半，翻动板翻起后逐渐露出 */
+.flip-unit .bottom-static {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 50%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #151515 0%, #1f1f1f 100%);
+    border-radius: 0 0 12px 12px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+.flip-unit .bottom-static .digit-half {
+    width: 100%; height: 200%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(3.5rem, 9vw, 9rem);
+    font-weight: 800; color: #fff; -webkit-text-stroke: 2px #000;
+    line-height: 1; position: absolute; bottom: 0;
+}
+
+/* 翻动板：一整块双面板，绕中缝轴连续翻 0° → 180° */
+.flip-unit .flip-page {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%; height: 50%;
+    z-index: 5;
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    backface-visibility: visible;
+    display: none;
+}
+.flip-unit .flip-page .face {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    backface-visibility: hidden;
+    display: flex;
+    justify-content: center;
+}
+/* 正面：旧数字下半 */
+.flip-unit .flip-page .face-front {
+    background: linear-gradient(180deg, #151515 0%, #1f1f1f 100%);
+    border-radius: 0 0 12px 12px;
+    align-items: flex-start;
+}
+.flip-unit .flip-page .face-front .digit-half {
+    width: 100%; height: 200%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(3.5rem, 9vw, 9rem);
+    font-weight: 800; color: #fff; -webkit-text-stroke: 2px #000;
+    line-height: 1; position: absolute; bottom: 0;
+}
+/* 背面：新数字上半，预旋 180° */
+.flip-unit .flip-page .face-back {
+    background: linear-gradient(180deg, #1f1f1f 0%, #151515 100%);
+    border-radius: 12px 12px 0 0;
+    align-items: flex-start;
+    transform: rotateX(180deg);
+}
+.flip-unit .flip-page .face-back .digit-half {
+    width: 100%; height: 200%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(3.5rem, 9vw, 9rem);
+    font-weight: 800; color: #fff; -webkit-text-stroke: 2px #000;
+    line-height: 1; position: absolute; top: 0;
+}
+
+/* 中缝分割线 */
+.flip-unit::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0;
+    width: 100%; height: 2px;
+    background: rgba(0,0,0,0.95);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06);
+    transform: translateY(-50%);
+    z-index: 6;
+    pointer-events: none;
+}
+
+@keyframes flipPage {
+    0%   { transform: rotateX(0deg); }
+    100% { transform: rotateX(180deg); }
+}
+
+.colon {
+    font-size: clamp(3rem, 7vw, 7rem);
+    font-weight: 300;
+    color: #fff;
+    -webkit-text-stroke: 1.5px #000;
+    animation: colonPulse 1s ease-in-out infinite;
+    margin: 0 0.3vw;
+}
+@keyframes colonPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+.info-panels { display: flex; justify-content: center; gap: 2vw; width: 100%; flex-wrap: wrap; margin-top: 0.5vh; align-items: stretch; }
+.panel-card { background: rgba(0,0,0,0.45); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 1.5vh 1.8vw; width: 280px; min-height: 180px; color: #e0e0ff; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+.panel-card .panel-title { font-size: 0.8em; font-weight: 600; letter-spacing: 0.15em; color: #aaccff; opacity: 0.8; margin-bottom: 0.8vh; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.4vh; display: flex; align-items: center; gap: 0.4em; }
+
+.weather-location { display: flex; align-items: center; gap: 0.4em; font-size: 0.9em; font-weight: 500; color: #88bbff; margin-bottom: 0.5vh; letter-spacing: 0.05em; }
+.weather-location .pin-icon { font-size: 1.1em; }
+.weather-days { display: flex; justify-content: space-around; gap: 0.8vw; margin-bottom: 0.5vh; flex: 1; align-items: center; }
+.weather-day { display: flex; flex-direction: column; align-items: center; gap: 0.2vh; font-size: 0.9em; }
+.weather-day .day-label { font-size: 0.8em; opacity: 0.7; }
+.weather-day .weather-icon { font-size: 1.8em; }
+.weather-today-temp { display: flex; justify-content: center; gap: 2vw; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 0.6vh; font-size: 0.95em; }
+.weather-today-temp .high { color: #ffaa66; font-weight: 600; }
+.weather-today-temp .low { color: #66ccff; font-weight: 600; }
+.dressing { font-size: 0.82em; color: #ffdd88; text-align: center; margin-top: 0.4vh; }
+
+.holiday-list { display: flex; flex-direction: column; gap: 0.7vh; flex: 1; justify-content: center; }
+.holiday-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.9em; border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 0.4vh; }
+.holiday-name { font-weight: 500; }
+.holiday-days { font-weight: 700; color: #66ffaa; font-size: 1.1em; }
+
+.rates { display: flex; flex-direction: column; gap: 0.7vh; flex: 1; justify-content: center; }
+.rate-row { display: flex; align-items: baseline; gap: 0.5em; font-size: 0.9em; }
+.rate-flag { font-size: 1.25em; line-height: 1; }
+.rate-code { white-space: nowrap; opacity: 0.8; font-weight: 500; letter-spacing: 0.05em; }
+.rate-dash { flex: 1; border-bottom: 1px dashed rgba(255,255,255,0.25); margin-bottom: 0.2em; min-width: 20px; }
+.rate-value { font-weight: 600; color: #aaffcc; white-space: nowrap; text-align: right; }
+.rate-note { font-size: 0.65em; opacity: 0.45; margin-top: 0.4vh; text-align: right; }
+
+.controls { position: fixed; bottom: 3vh; right: 3vw; z-index: 100; display: flex; gap: 1.5vw; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; pointer-events: none; }
+body.show-ui .controls { opacity: 1; visibility: visible; pointer-events: auto; }
+.ctrl-btn { background: rgba(0,0,0,0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 0.8vh 1.8vw; border-radius: 40px; font-size: clamp(0.8rem, 1vw, 1rem); cursor: pointer; transition: all 0.2s; letter-spacing: 0.1em; white-space: nowrap; }
+.ctrl-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.6); transform: scale(1.05); }
+.ctrl-btn:active { transform: scale(0.95); }
+.resolution-badge { position: fixed; top: 2vh; right: 2vw; z-index: 100; font-size: 0.8rem; color: rgba(255,255,255,0.4); background: rgba(0,0,0,0.3); padding: 0.3vh 1vw; border-radius: 20px; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; pointer-events: none; }
+body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
+
+@media (max-width: 900px) {
+  .info-panels { flex-direction: column; align-items: center; gap: 1.2vh; }
+  .panel-card { width: 100%; max-width: 340px; min-height: auto; }
+  .flip-unit { width: clamp(3.5rem, 9vw, 8rem); height: clamp(5rem, 12vw, 11rem); }
+  .flip-unit .top-static .digit-half,
+  .flip-unit .bottom-static .digit-half,
+  .flip-unit .flip-page .face .digit-half { font-size: clamp(2.5rem, 7vw, 7rem); }
+  .colon { font-size: clamp(2rem, 5vw, 5rem); }
+  .top-info { gap: 1vw; flex-wrap: wrap; }
+  .info-block { font-size: 0.9rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-3d">
+    <div class="grid-3d"></div>
+    <div class="particle-3d" id="particles"></div>
+    <div class="ring-3d"></div>
+    <div class="ring-3d"></div>
+    <div class="ring-3d"></div>
+    <div class="ring-3d"></div>
+    <div class="glow-3d"></div>
+</div>
+
+<canvas class="bg-canvas" id="bgCosmos"></canvas>
+<canvas class="bg-canvas" id="bgAurora"></canvas>
+<canvas class="bg-canvas" id="bgMeteor"></canvas>
+
+<div class="screen">
+    <div class="top-info">
+        <span class="info-block" id="dateDisplay">--</span>
+        <span class="info-block" id="weekDisplay">--</span>
+        <span class="info-block" id="lunarDisplay">农历 --</span>
+    </div>
+
+    <div class="clock-section">
+        <div class="flip-clock" id="flipClock">
+            <div class="flip-group">
+                <div class="flip-unit" data-digit="hourTens"></div>
+                <div class="flip-unit" data-digit="hourOnes"></div>
+            </div>
+            <div class="colon">:</div>
+            <div class="flip-group">
+                <div class="flip-unit" data-digit="minTens"></div>
+                <div class="flip-unit" data-digit="minOnes"></div>
+            </div>
+            <div class="colon">:</div>
+            <div class="flip-group">
+                <div class="flip-unit" data-digit="secTens"></div>
+                <div class="flip-unit" data-digit="secOnes"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-panels">
+        <div class="panel-card weather-card">
+            <div class="panel-title">🌤 当地天气</div>
+            <div class="weather-location">
+                <span class="pin-icon">📍</span>
+                <span id="weatherCity">定位中…</span>
+            </div>
+            <div class="weather-days" id="weatherDays"></div>
+            <div class="weather-today-temp">
+                <span class="high" id="todayHigh">最高 --°</span>
+                <span class="low" id="todayLow">最低 --°</span>
+            </div>
+            <div class="dressing" id="dressingIndex">👕 穿衣指数：加载中…</div>
+        </div>
+
+        <div class="panel-card holiday-card">
+            <div class="panel-title">📅 未来假期倒计时</div>
+            <div class="holiday-list" id="holidayList"></div>
+        </div>
+
+        <div class="panel-card rate-card">
+            <div class="panel-title">💱 人民币汇率 · 每日更新</div>
+            <div class="rates" id="ratesList"></div>
+            <div class="rate-note">数据参考公开市场中间价</div>
+        </div>
+    </div>
+</div>
+
+<div class="controls" id="controls">
+    <button class="ctrl-btn" id="bgModeBtn">🎨 默认背景</button>
+    <button class="ctrl-btn" id="soundModeBtn">🔔 翻页声</button>
+    <button class="ctrl-btn" id="muteBtn">🔊 声音开</button>
+    <button class="ctrl-btn" id="fullscreenBtn">⛶ 全屏</button>
+</div>
+<div class="resolution-badge" id="resolutionBadge"></div>
+
+<script>
+(function() {
+    const body = document.body;
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const resolutionBadge = document.getElementById('resolutionBadge');
+
+    // ========== 声音系统 ==========
+    const SoundManager = (function() {
+        let audioCtx = null;
+        let enabled = true;
+        let mode = 'flip';
+        let lastChimeHour = -1;
+
+        function getCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playFlip() {
+            if (!enabled) return;
+            const ctx = getCtx(); const now = ctx.currentTime;
+            const osc = ctx.createOscillator(); const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.exponentialRampToValueAtTime(60, now + 0.06);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.09);
+
+            const osc2 = ctx.createOscillator(); const gain2 = ctx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(1200, now);
+            osc2.frequency.exponentialRampToValueAtTime(400, now + 0.03);
+            gain2.gain.setValueAtTime(0.06, now);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+            osc2.connect(gain2).connect(ctx.destination);
+            osc2.start(now); osc2.stop(now + 0.05);
+        }
+
+        function playTick() {
+            if (!enabled) return;
+            const ctx = getCtx(); const now = ctx.currentTime;
+            const osc = ctx.createOscillator(); const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1800, now);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now); osc.stop(now + 0.04);
+        }
+
+        function playHourlyChime() {
+            if (!enabled) return;
+            const ctx = getCtx(); const base = ctx.currentTime;
+            [0, 0.35, 0.7].forEach((offset, i) => {
+                const osc = ctx.createOscillator(); const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(i === 2 ? 880 : 660, base + offset);
+                gain.gain.setValueAtTime(0, base + offset);
+                gain.gain.linearRampToValueAtTime(0.15, base + offset + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, base + offset + 0.4);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(base + offset); osc.stop(base + offset + 0.45);
+            });
+        }
+
+        return {
+            setEnabled(v) { enabled = v; if (v) getCtx(); },
+            isEnabled() { return enabled; },
+            setMode(m) { mode = m; },
+            getMode() { return mode; },
+            playFlip, playTick, playHourlyChime,
+            checkHourly(date) {
+                const h = date.getHours(), m = date.getMinutes(), s = date.getSeconds();
+                if (m === 0 && s === 0 && h !== lastChimeHour) {
+                    lastChimeHour = h;
+                    playHourlyChime();
+                }
+            },
+            unlock() { getCtx(); }
+        };
+    })();
+
+    // ========== 动态背景引擎 ==========
+    const BackgroundManager = (function() {
+        const canvasCosmos = document.getElementById('bgCosmos');
+        const canvasAurora = document.getElementById('bgAurora');
+        const canvasMeteor = document.getElementById('bgMeteor');
+        const canvases = { cosmos: canvasCosmos, aurora: canvasAurora, meteor: canvasMeteor };
+
+        let current = 'none';
+        let rafId = null;
+        const engines = {};
+
+        function resizeCanvas(cv) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            cv.width = window.innerWidth * dpr;
+            cv.height = window.innerHeight * dpr;
+            cv.style.width = window.innerWidth + 'px';
+            cv.style.height = window.innerHeight + 'px';
+            const ctx = cv.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return ctx;
+        }
+
+        function createCosmos() {
+            const cv = canvasCosmos;
+            let ctx = resizeCanvas(cv);
+            let W = window.innerWidth, H = window.innerHeight;
+            const stars = [], nebulas = [], dust = [];
+            let t = 0;
+
+            function init() {
+                W = window.innerWidth; H = window.innerHeight;
+                stars.length = 0; nebulas.length = 0; dust.length = 0;
+                const layers = [
+                    { count: 220, size: [0.3, 0.9], speed: 0.02, alpha: [0.2, 0.5] },
+                    { count: 120, size: [0.8, 1.6], speed: 0.05, alpha: [0.4, 0.8] },
+                    { count: 50,  size: [1.4, 2.6], speed: 0.1,  alpha: [0.6, 1.0] }
+                ];
+                layers.forEach(l => {
+                    for (let i = 0; i < l.count; i++) {
+                        stars.push({
+                            x: Math.random() * W, y: Math.random() * H,
+                            r: l.size[0] + Math.random() * (l.size[1] - l.size[0]),
+                            speed: l.speed * (0.5 + Math.random()),
+                            alpha: l.alpha[0] + Math.random() * (l.alpha[1] - l.alpha[0]),
+                            twinkle: Math.random() * Math.PI * 2,
+                            twinkleSpeed: 0.01 + Math.random() * 0.03
+                        });
+                    }
+                });
+                const palette = [[80,40,160],[30,80,180],[140,40,120],[40,120,160]];
+                for (let i = 0; i < 7; i++) {
+                    nebulas.push({
+                        x: Math.random() * W, y: Math.random() * H,
+                        r: 150 + Math.random() * 250,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        phase: Math.random() * Math.PI * 2,
+                        driftX: (Math.random() - 0.5) * 0.08,
+                        driftY: (Math.random() - 0.5) * 0.08
+                    });
+                }
+                for (let i = 0; i < 400; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const dist = Math.pow(Math.random(), 0.5) * Math.max(W, H) * 0.6;
+                    dust.push({
+                        angle, dist,
+                        size: 0.4 + Math.random() * 1.2,
+                        alpha: 0.05 + Math.random() * 0.25,
+                        speed: 0.0002 + Math.random() * 0.0005
+                    });
+                }
+            }
+
+            function draw() {
+                t++;
+                ctx.fillStyle = 'rgba(2, 2, 8, 0.35)';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.globalCompositeOperation = 'lighter';
+                nebulas.forEach(n => {
+                    const pulse = 0.7 + Math.sin(t * 0.01 + n.phase) * 0.3;
+                    const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+                    grad.addColorStop(0, `rgba(${n.color[0]},${n.color[1]},${n.color[2]},${0.18 * pulse})`);
+                    grad.addColorStop(0.5, `rgba(${n.color[0]},${n.color[1]},${n.color[2]},${0.06 * pulse})`);
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fill();
+                    n.x += n.driftX; n.y += n.driftY;
+                    if (n.x < -n.r) n.x = W + n.r;
+                    if (n.x > W + n.r) n.x = -n.r;
+                    if (n.y < -n.r) n.y = H + n.r;
+                    if (n.y > H + n.r) n.y = -n.r;
+                });
+
+                const cx = W / 2, cy = H / 2;
+                dust.forEach(d => {
+                    d.angle += d.speed;
+                    const x = cx + Math.cos(d.angle) * d.dist * 0.3 + Math.sin(d.angle * 2) * 30;
+                    const y = cy + Math.sin(d.angle) * d.dist;
+                    ctx.fillStyle = `rgba(180, 200, 255, ${d.alpha})`;
+                    ctx.beginPath(); ctx.arc(x, y, d.size, 0, Math.PI * 2); ctx.fill();
+                });
+
+                stars.forEach(s => {
+                    s.twinkle += s.twinkleSpeed;
+                    const a = s.alpha * (0.6 + Math.sin(s.twinkle) * 0.4);
+                    ctx.fillStyle = `rgba(255,255,255,${a})`;
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+                    s.y += s.speed;
+                    if (s.y > H + 2) { s.y = -2; s.x = Math.random() * W; }
+                });
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            init();
+            return { draw, resize: () => { ctx = resizeCanvas(cv); init(); } };
+        }
+
+        function createAurora() {
+            const cv = canvasAurora;
+            let ctx = resizeCanvas(cv);
+            let W = window.innerWidth, H = window.innerHeight;
+            let t = 0;
+            const bands = [];
+
+            function init() {
+                W = window.innerWidth; H = window.innerHeight;
+                bands.length = 0;
+                const palette = [
+                    { r: 40, g: 255, b: 140 }, { r: 80, g: 200, b: 255 },
+                    { r: 180, g: 100, b: 255 }, { r: 60, g: 255, b: 200 }
+                ];
+                for (let i = 0; i < 5; i++) {
+                    bands.push({
+                        color: palette[i % palette.length],
+                        yBase: H * (0.15 + i * 0.1),
+                        amp: 40 + Math.random() * 60,
+                        freq: 0.004 + Math.random() * 0.004,
+                        speed: 0.3 + Math.random() * 0.5,
+                        phase: Math.random() * Math.PI * 2,
+                        height: H * (0.25 + Math.random() * 0.2),
+                        alpha: 0.18 + Math.random() * 0.12
+                    });
+                }
+            }
+
+            function draw() {
+                t += 0.016;
+                const bg = ctx.createLinearGradient(0, 0, 0, H);
+                bg.addColorStop(0, '#01040a');
+                bg.addColorStop(0.5, '#020a18');
+                bg.addColorStop(1, '#000308');
+                ctx.fillStyle = bg;
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.globalCompositeOperation = 'lighter';
+                bands.forEach(b => {
+                    const step = 6;
+                    ctx.beginPath();
+                    ctx.moveTo(0, H);
+                    for (let x = 0; x <= W; x += step) {
+                        const y = b.yBase
+                            + Math.sin(x * b.freq + t * b.speed + b.phase) * b.amp
+                            + Math.sin(x * b.freq * 2.3 + t * b.speed * 1.7) * b.amp * 0.4
+                            + Math.sin(x * b.freq * 0.5 + t * b.speed * 0.6) * b.amp * 0.6;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.lineTo(W, H); ctx.closePath();
+
+                    const grad = ctx.createLinearGradient(0, b.yBase - b.height, 0, b.yBase + b.height * 0.8);
+                    const c = b.color;
+                    const pulse = 0.75 + Math.sin(t * 0.8 + b.phase) * 0.25;
+                    grad.addColorStop(0, `rgba(${c.r},${c.g},${c.b},0)`);
+                    grad.addColorStop(0.3, `rgba(${c.r},${c.g},${c.b},${b.alpha * pulse})`);
+                    grad.addColorStop(0.6, `rgba(${c.r},${c.g},${c.b},${b.alpha * 0.6 * pulse})`);
+                    grad.addColorStop(1, `rgba(${c.r},${c.g},${c.b},0)`);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                });
+
+                const horizon = ctx.createLinearGradient(0, H * 0.75, 0, H);
+                horizon.addColorStop(0, 'rgba(30, 120, 90, 0)');
+                horizon.addColorStop(1, 'rgba(30, 160, 110, 0.18)');
+                ctx.fillStyle = horizon;
+                ctx.fillRect(0, H * 0.75, W, H * 0.25);
+
+                ctx.globalCompositeOperation = 'source-over';
+                for (let i = 0; i < 80; i++) {
+                    const sx = (i * 197.3) % W;
+                    const sy = (i * 313.7) % (H * 0.6);
+                    const a = 0.15 + Math.sin(t * 1.5 + i) * 0.1;
+                    ctx.fillStyle = `rgba(255,255,255,${a})`;
+                    ctx.fillRect(sx, sy, 1, 1);
+                }
+            }
+
+            init();
+            return { draw, resize: () => { ctx = resizeCanvas(cv); init(); } };
+        }
+
+        function createMeteor() {
+            const cv = canvasMeteor;
+            let ctx = resizeCanvas(cv);
+            let W = window.innerWidth, H = window.innerHeight;
+            const meteors = [];
+            let t = 0;
+
+            function init() {
+                W = window.innerWidth; H = window.innerHeight;
+                meteors.length = 0;
+            }
+
+            function spawnMeteor() {
+                const fromTop = Math.random() > 0.4;
+                const angle = fromTop
+                    ? Math.PI * 0.65 + Math.random() * 0.3
+                    : Math.PI * 0.85 + Math.random() * 0.15;
+                const speed = 8 + Math.random() * 14;
+                meteors.push({
+                    x: fromTop ? Math.random() * W * 1.2 : W + 50,
+                    y: fromTop ? -50 : Math.random() * H * 0.6,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    len: 80 + Math.random() * 180,
+                    width: 1 + Math.random() * 2,
+                    life: 1,
+                    decay: 0.004 + Math.random() * 0.006,
+                    hue: Math.random() > 0.7 ? 200 : (Math.random() > 0.5 ? 40 : 0)
+                });
+            }
+
+            function draw() {
+                t++;
+                ctx.fillStyle = 'rgba(0, 1, 6, 0.28)';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < 120; i++) {
+                    const sx = (i * 271.9 + t * 0.3) % W;
+                    const sy = (i * 173.3) % H;
+                    const a = 0.08 + Math.sin(t * 0.02 + i) * 0.06;
+                    ctx.fillStyle = `rgba(200,220,255,${a})`;
+                    ctx.fillRect(sx, sy, 1.2, 1.2);
+                }
+
+                const burst = Math.sin(t * 0.008) * 0.5 + 0.5;
+                const spawnChance = 0.15 + burst * 0.5;
+                if (Math.random() < spawnChance) spawnMeteor();
+                if (Math.random() < spawnChance * 0.5) spawnMeteor();
+
+                for (let i = meteors.length - 1; i >= 0; i--) {
+                    const m = meteors[i];
+                    m.x += m.vx; m.y += m.vy; m.life -= m.decay;
+                    if (m.life <= 0 || m.x < -200 || m.y > H + 200) { meteors.splice(i, 1); continue; }
+
+                    const tailX = m.x - m.vx * (m.len / 10);
+                    const tailY = m.y - m.vy * (m.len / 10);
+                    const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+                    const c = m.hue === 0
+                        ? `rgba(255,255,255,${m.life})`
+                        : `hsla(${m.hue}, 100%, 70%, ${m.life})`;
+                    grad.addColorStop(0, c);
+                    grad.addColorStop(0.3, `hsla(${m.hue || 0}, 100%, 75%, ${m.life * 0.5})`);
+                    grad.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = m.width;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(m.x, m.y);
+                    ctx.lineTo(tailX, tailY);
+                    ctx.stroke();
+
+                    const glow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 8);
+                    glow.addColorStop(0, `rgba(255,255,255,${m.life * 0.9})`);
+                    glow.addColorStop(1, 'rgba(255,255,255,0)');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath(); ctx.arc(m.x, m.y, 8, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            init();
+            return { draw, resize: () => { ctx = resizeCanvas(cv); init(); } };
+        }
+
+        function loop() {
+            if (engines[current]) engines[current].draw();
+            rafId = requestAnimationFrame(loop);
+        }
+
+        function setMode(mode) {
+            if (mode === current) return;
+            Object.values(canvases).forEach(cv => cv.classList.remove('active'));
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            current = mode;
+            if (mode === 'none') return;
+            if (!engines[mode]) {
+                if (mode === 'cosmos') engines[mode] = createCosmos();
+                else if (mode === 'aurora') engines[mode] = createAurora();
+                else if (mode === 'meteor') engines[mode] = createMeteor();
+            }
+            canvases[mode].classList.add('active');
+            const cv = canvases[mode];
+            const ctx = cv.getContext('2d');
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            loop();
+        }
+
+        window.addEventListener('resize', () => {
+            if (current !== 'none' && engines[current]) engines[current].resize();
+        });
+
+        return { setMode, getMode: () => current };
+    })();
+
+    // ========== 全屏与UI ==========
+    function updateResolution() {
+        resolutionBadge.textContent = `${window.screen.width} × ${window.screen.height}`;
+    }
+    updateResolution();
+    window.addEventListener('resize', updateResolution);
+
+    let hideTimer = null;
+    function showUI() {
+        body.classList.add('show-ui');
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => body.classList.remove('show-ui'), 2500);
+    }
+    document.addEventListener('mousemove', showUI);
+    document.addEventListener('keydown', showUI);
+    showUI();
+
+    fullscreenBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => console.warn(err));
+        } else {
+            if (document.exitFullscreen) document.exitFullscreen();
+        }
+        showUI();
+    });
+    document.addEventListener('fullscreenchange', () => {
+        fullscreenBtn.textContent = document.fullscreenElement ? '✕ 退出全屏' : '⛶ 全屏';
+        showUI();
+    });
+
+    // ========== 背景切换按钮 ==========
+    const bgModeBtn = document.getElementById('bgModeBtn');
+    const bgModes = ['none', 'cosmos', 'aurora', 'meteor'];
+    const bgLabels = { none: '🎨 默认背景', cosmos: '🌌 浩瀚宇宙', aurora: '🌈 天空极光', meteor: '☄️ 流星雨' };
+    let bgIndex = 0;
+    bgModeBtn.textContent = bgLabels[bgModes[bgIndex]];
+
+    bgModeBtn.addEventListener('click', () => {
+        bgIndex = (bgIndex + 1) % bgModes.length;
+        const mode = bgModes[bgIndex];
+        BackgroundManager.setMode(mode);
+        bgModeBtn.textContent = bgLabels[mode];
+        showUI();
+    });
+
+    // ========== 声音控制按钮 ==========
+    const soundModeBtn = document.getElementById('soundModeBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const modeLabels = { flip: '🔔 翻页声', tick: '🎵 跳秒声' };
+    soundModeBtn.textContent = modeLabels[SoundManager.getMode()];
+
+    soundModeBtn.addEventListener('click', () => {
+        const next = SoundManager.getMode() === 'flip' ? 'tick' : 'flip';
+        SoundManager.setMode(next);
+        soundModeBtn.textContent = modeLabels[next];
+        showUI();
+        if (next === 'tick') SoundManager.playTick();
+        else SoundManager.playFlip();
+    });
+
+    muteBtn.addEventListener('click', () => {
+        const next = !SoundManager.isEnabled();
+        SoundManager.setEnabled(next);
+        muteBtn.textContent = next ? '🔊 声音开' : '🔇 已静音';
+        showUI();
+    });
+
+    document.addEventListener('click', () => SoundManager.unlock(), { once: true });
+    document.addEventListener('keydown', () => SoundManager.unlock(), { once: true });
+
+    // ========== 3D粒子 ==========
+    const particleContainer = document.getElementById('particles');
+    for (let i = 0; i < 60; i++) {
+        const span = document.createElement('span');
+        const size = Math.random() * 6 + 2;
+        span.style.width = size + 'px';
+        span.style.height = size + 'px';
+        span.style.left = Math.random() * 100 + '%';
+        span.style.top = Math.random() * 100 + '%';
+        span.style.animationDelay = Math.random() * 12 + 's';
+        span.style.animationDuration = (8 + Math.random() * 10) + 's';
+        span.style.opacity = Math.random() * 0.5 + 0.1;
+        span.style.background = `rgba(255,255,255,${Math.random() * 0.5 + 0.2})`;
+        particleContainer.appendChild(span);
+    }
+
+    // ========== 日期/星期/农历 ==========
+    function updateDateInfo() {
+        const now = new Date();
+        const year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
+        const weekDays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+        let lunarText = '农历 --';
+        try {
+            const solar = Solar.fromYmd(year, month, day);
+            const lunar = solar.getLunar();
+            lunarText = '农历 ' + lunar.getMonthInChinese() + '月' + lunar.getDayInChinese();
+        } catch (e) { console.warn('农历计算失败:', e); }
+        document.getElementById('dateDisplay').textContent = `${year}年${month}月${day}日`;
+        document.getElementById('weekDisplay').textContent = weekDays[now.getDay()];
+        document.getElementById('lunarDisplay').textContent = lunarText;
+    }
+    updateDateInfo();
+
+    let lastDateStr = new Date().toDateString();
+    setInterval(() => {
+        const nowStr = new Date().toDateString();
+        if (nowStr !== lastDateStr) { lastDateStr = nowStr; updateDateInfo(); }
+    }, 1000);
+
+    // ========== 翻页时钟（双面翻动板绕中缝连续翻180°） ==========
+    const flipUnits = document.querySelectorAll('.flip-unit');
+    const unitMap = {};
+
+    flipUnits.forEach(unit => {
+        const key = unit.dataset.digit;
+        unit.innerHTML = `
+            <div class="top-static"><div class="digit-half">0</div></div>
+            <div class="bottom-static"><div class="digit-half">0</div></div>
+            <div class="flip-page">
+                <div class="face face-front"><div class="digit-half">0</div></div>
+                <div class="face face-back"><div class="digit-half">0</div></div>
+            </div>
+        `;
+        unitMap[key] = {
+            el: unit,
+            topStatic: unit.querySelector('.top-static .digit-half'),
+            bottomStatic: unit.querySelector('.bottom-static .digit-half'),
+            faceFront: unit.querySelector('.face-front .digit-half'),
+            faceBack: unit.querySelector('.face-back .digit-half'),
+            page: unit.querySelector('.flip-page'),
+            current: '0',
+            isAnimating: false
+        };
+    });
+
+    function flipTo(key, newVal) {
+        const u = unitMap[key];
+        if (!u || u.current === newVal || u.isAnimating) return;
+
+        const oldVal = u.current;
+        u.current = newVal;
+        u.isAnimating = true;
+
+        // 1. 下半静止层立即换成新数字下半（被翻动板正面遮住）
+        u.bottomStatic.textContent = newVal;
+
+        // 2. 翻动板正面 = 旧数字下半；背面 = 新数字上半
+        u.faceFront.textContent = oldVal;
+        u.faceBack.textContent = newVal;
+
+        // 3. 整块板绕中缝轴连续翻 0° → 180°
+        u.page.style.display = 'block';
+        u.page.style.animation = 'none';
+        void u.page.offsetHeight;
+        u.page.style.animation = 'flipPage 0.58s cubic-bezier(0.45, 0, 0.55, 1) forwards';
+
+        if (SoundManager.getMode() === 'flip' && (key === 'secTens' || key === 'secOnes')) {
+            SoundManager.playFlip();
+        }
+
+        // 4. 动画结束：上半静止层更新为新数字上半，翻动板隐藏
+        setTimeout(() => {
+            u.topStatic.textContent = newVal;
+            u.page.style.display = 'none';
+            u.page.style.animation = 'none';
+            u.isAnimating = false;
+        }, 580);
+    }
+
+    function initClockDisplay() {
+        const d = new Date();
+        const h = d.getHours().toString().padStart(2, '0');
+        const m = d.getMinutes().toString().padStart(2, '0');
+        const s = d.getSeconds().toString().padStart(2, '0');
+        const vals = { hourTens: h[0], hourOnes: h[1], minTens: m[0], minOnes: m[1], secTens: s[0], secOnes: s[1] };
+        Object.keys(vals).forEach(key => {
+            const u = unitMap[key];
+            if (u) {
+                u.topStatic.textContent = vals[key];
+                u.bottomStatic.textContent = vals[key];
+                u.current = vals[key];
+            }
+        });
+    }
+    initClockDisplay();
+    SoundManager.checkHourly(new Date());
+
+    function updateClock() {
+        const d = new Date();
+        const h = d.getHours().toString().padStart(2, '0');
+        const m = d.getMinutes().toString().padStart(2, '0');
+        const s = d.getSeconds().toString().padStart(2, '0');
+        if (SoundManager.getMode() === 'tick') SoundManager.playTick();
+        SoundManager.checkHourly(d);
+        flipTo('hourTens', h[0]);
+        flipTo('hourOnes', h[1]);
+        flipTo('minTens', m[0]);
+        flipTo('minOnes', m[1]);
+        flipTo('secTens', s[0]);
+        flipTo('secOnes', s[1]);
+    }
+    setInterval(updateClock, 1000);
+
+    // ========== 天气 ==========
+    const weatherCityEl = document.getElementById('weatherCity');
+    const weatherDaysEl = document.getElementById('weatherDays');
+    const todayHighEl = document.getElementById('todayHigh');
+    const todayLowEl = document.getElementById('todayLow');
+    const dressingEl = document.getElementById('dressingIndex');
+
+    function renderWeatherIcons(days) {
+        weatherDaysEl.innerHTML = '';
+        (days || [{day:'今天',icon:'🌤'},{day:'明天',icon:'☁️'},{day:'后天',icon:'🌧️'}]).forEach(w => {
+            const div = document.createElement('div');
+            div.className = 'weather-day';
+            div.innerHTML = `<div class="day-label">${w.day}</div><div class="weather-icon">${w.icon}</div>`;
+            weatherDaysEl.appendChild(div);
+        });
+    }
+    renderWeatherIcons();
+    todayHighEl.textContent = '最高 --°';
+    todayLowEl.textContent = '最低 --°';
+    dressingEl.textContent = '👕 穿衣指数：加载中…';
+
+    function weatherIconFromCode(code) {
+        if (code === 0) return '☀️';
+        if (code <= 3) return '🌤';
+        if (code <= 48) return '☁️';
+        if (code <= 67) return '🌧️';
+        if (code <= 77) return '❄️';
+        if (code <= 82) return '🌦️';
+        return '🌥️';
+    }
+
+    function dressingFromTemp(temp) {
+        if (temp >= 28) return '👕 穿衣指数：短袖、短裤';
+        if (temp >= 20) return '👕 穿衣指数：薄长袖、衬衫';
+        if (temp >= 12) return '👕 穿衣指数：外套、夹克';
+        if (temp >= 5) return '👕 穿衣指数：厚外套、毛衣';
+        return '👕 穿衣指数：羽绒服、保暖内衣';
+    }
+
+    async function fetchWeatherByIP() {
+        try {
+            const ipRes = await fetch('https://ipwho.is/?lang=zh-CN');
+            const ipData = await ipRes.json();
+            if (!ipData.success) throw new Error(ipData.message || 'IP定位失败');
+            const city = ipData.city || ipData.region || '当前位置';
+            const lat = ipData.latitude, lon = ipData.longitude;
+            if (!lat || !lon) throw new Error('无法获取经纬度');
+            weatherCityEl.textContent = city;
+            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3`;
+            const wRes = await fetch(weatherUrl);
+            const wData = await wRes.json();
+            if (!wData.daily || !wData.daily.temperature_2m_max) throw new Error('天气数据解析失败');
+            const todayMax = Math.round(wData.daily.temperature_2m_max[0]);
+            const todayMin = Math.round(wData.daily.temperature_2m_min[0]);
+            todayHighEl.textContent = `最高 ${todayMax}°`;
+            todayLowEl.textContent = `最低 ${todayMin}°`;
+            dressingEl.textContent = dressingFromTemp(todayMax);
+            const days = ['今天', '明天', '后天'];
+            const icons = wData.daily.weather_code.slice(0, 3).map(c => weatherIconFromCode(c));
+            renderWeatherIcons(days.map((d, i) => ({ day: d, icon: icons[i] })));
+        } catch (e) {
+            console.warn('天气获取失败:', e.message);
+            weatherCityEl.textContent = '定位失败';
+            todayHighEl.textContent = '最高 --°';
+            todayLowEl.textContent = '最低 --°';
+            dressingEl.textContent = '👕 穿衣指数：暂无数据';
+            renderWeatherIcons();
+        }
+    }
+    fetchWeatherByIP();
+    setInterval(fetchWeatherByIP, 60 * 60 * 1000);
+
+    // ========== 假期倒计时（动态年份） ==========
+    const holidayList = document.getElementById('holidayList');
+    const FIXED_HOLIDAYS = [
+        { name: '元旦', month: 1, day: 1 },
+        { name: '劳动节', month: 5, day: 1 },
+        { name: '国庆节', month: 10, day: 1 }
+    ];
+    const LUNAR_HOLIDAYS = [
+        { name: '春节', lunarMonth: 1, lunarDay: 1 },
+        { name: '清明节', solarTerm: '清明' },
+        { name: '端午节', lunarMonth: 5, lunarDay: 5 },
+        { name: '中秋节', lunarMonth: 8, lunarDay: 15 }
+    ];
+
+    function getLunarHolidayDate(year, def) {
+        try {
+            if (def.solarTerm) {
+                const table = LunarYear.fromYear(year).getJieQiTable();
+                const jq = table[def.solarTerm];
+                if (jq) return new Date(jq.getYear(), jq.getMonth() - 1, jq.getDay());
+                return null;
+            }
+            const lunar = Lunar.fromYmd(year, def.lunarMonth, def.lunarDay);
+            const solar = lunar.getSolar();
+            return new Date(solar.getYear(), solar.getMonth() - 1, solar.getDay());
+        } catch (e) {
+            console.warn('农历节日计算失败:', def.name, e);
+            return null;
+        }
+    }
+
+    function buildHolidayTable() {
+        const year = new Date().getFullYear();
+        const list = [];
+        FIXED_HOLIDAYS.forEach(h => {
+            [year, year + 1].forEach(y => list.push({ name: h.name, date: new Date(y, h.month - 1, h.day) }));
+        });
+        LUNAR_HOLIDAYS.forEach(h => {
+            [year, year + 1].forEach(y => {
+                const d = getLunarHolidayDate(y, h);
+                if (d) list.push({ name: h.name, date: d });
+            });
+        });
+        return list;
+    }
+
+    function renderHolidays() {
+        holidayList.innerHTML = '';
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const table = buildHolidayTable();
+        const upcoming = table.filter(h => h.date >= today).sort((a, b) => a.date - b.date).slice(0, 3);
+        if (upcoming.length === 0) {
+            holidayList.innerHTML = '<div style="text-align:center;opacity:0.5;font-size:0.85em;">暂无后续假期数据</div>';
+            return;
+        }
+        upcoming.forEach(h => {
+            const diff = Math.ceil((h.date - today) / (1000 * 60 * 60 * 24));
+            const row = document.createElement('div');
+            row.className = 'holiday-row';
+            row.innerHTML = `<span class="holiday-name">${h.name}</span><span class="holiday-days">${diff} 天</span>`;
+            holidayList.appendChild(row);
+        });
+    }
+    renderHolidays();
+    setInterval(renderHolidays, 60 * 60 * 1000);
+
+    // ========== 汇率 ==========
+    const ratesList = document.getElementById('ratesList');
+    const fallbackRates = [
+        { flag: '🇺🇸', code: 'USD', value: '0.1497' },
+        { flag: '🇵🇭', code: 'PHP', value: '9.59' },
+        { flag: '🇻🇳', code: 'VND', value: '3903' },
+        { flag: '🇹🇭', code: 'THB', value: '5.09' }
+    ];
+
+    function formatRate(val) {
+        return val >= 100 ? val.toFixed(2) : val.toFixed(4);
+    }
+
+    function renderRates(rateMap) {
+        ratesList.innerHTML = '';
+        fallbackRates.forEach(r => {
+            const val = rateMap && rateMap[r.code] ? formatRate(rateMap[r.code]) : r.value;
+            const row = document.createElement('div');
+            row.className = 'rate-row';
+            row.innerHTML = `<span class="rate-flag">${r.flag}</span><span class="rate-code">${r.code}</span><span class="rate-dash"></span><span class="rate-value">${val}</span>`;
+            ratesList.appendChild(row);
+        });
+    }
+
+    async function fetchRates() {
+        try {
+            const res = await fetch('https://api.frankfurter.app/latest?from=CNY');
+            if (!res.ok) throw new Error('汇率接口请求失败');
+            const data = await res.json();
+            renderRates(data.rates);
+        } catch (e) {
+            console.warn('汇率获取失败，使用静态数据:', e.message);
+            renderRates(null);
+        }
+    }
+
+    function scheduleNextRateFetch() {
+        const now = new Date();
+        const next8 = new Date(now);
+        next8.setHours(8, 0, 0, 0);
+        if (next8 <= now) next8.setDate(next8.getDate() + 1);
+        const delay = next8 - now;
+        setTimeout(() => {
+            fetchRates();
+            setInterval(fetchRates, 24 * 60 * 60 * 1000);
+        }, delay);
+    }
+    fetchRates();
+    scheduleNextRateFetch();
+
+    updateResolution();
+    window.addEventListener('resize', updateResolution);
+})();
+</script>
+</body>
+</html>
