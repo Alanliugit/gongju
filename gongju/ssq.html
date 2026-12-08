@@ -21,7 +21,8 @@
             overflow-x: hidden;
             min-height: 100vh;
             background: linear-gradient(145deg, #f8f9fc 0%, #e6eef5 100%);
-            -webkit-overflow-scrolling: touch;
+            /* 解决 iOS 滚动异常 */
+            -webkit-overflow-scrolling: touch; 
         }
 
         body {
@@ -42,7 +43,7 @@
             padding: 20px 16px;
             box-shadow: 0 10px 30px -10px rgba(0, 20, 40, 0.15);
             border: 1px solid rgba(255, 255, 255, 0.6);
-            overflow: hidden;
+            overflow: hidden; /* 绝对防止内部元素撑破容器 */
         }
 
         h1 {
@@ -100,7 +101,7 @@
             color: #1b3b56;
             margin-bottom: 10px;
         }
-
+        
         .dot { width: 10px; height: 10px; border-radius: 50%; }
         .red-dot { background: #d64141; }
         .green-dot { background: #2b8c5e; }
@@ -112,14 +113,14 @@
             gap: 8px;
         }
         .input-row input {
-            flex: 1 1 0%;
+            flex: 1 1 0%; /* 极其关键的修复：允许输入框缩小到无限小 */
             min-width: 0;
             width: 100%;
             padding: 10px 12px;
             border-radius: 12px;
             border: 1.5px solid #b7cfdd;
             background: #f8fafc;
-            font-size: 16px;
+            font-size: 16px; /* 必须 >= 16px，防止 iOS Safari 点击时自动放大并锁死页面滚动 */
             color: #0b2b44;
             outline: none;
             transition: border-color 0.2s;
@@ -152,7 +153,7 @@
         }
         .hint.warn { color: #b85c1a; font-weight: 500; }
 
-        /* 按钮区域 */
+        /* 按钮区域重构 */
         .action-bar {
             display: flex;
             flex-wrap: wrap;
@@ -285,7 +286,7 @@
         .blue-ball { background: #2b6a9c; margin-left: 4px; }
         .blue-ball.custom-green { background: #2b8c5e; }
         .separator { color: #bbd1e2; font-size: 14px; margin: 0 2px; }
-
+        
         .empty-placeholder {
             padding: 40px 20px;
             text-align: center;
@@ -476,6 +477,37 @@
         @media (max-height: 480px) and (orientation: landscape) {
             .container { padding: 10px; }
         }
+
+        /* ================= 扫码验奖 ================= */
+        .scan-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .scan-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #eef4fb; color: #2b6cb0; border-radius: 999px;
+            padding: 8px 14px; font-size: 0.8rem; cursor: pointer; font-weight: 600;
+            border: none;
+        }
+        .scan-btn.primary { background: linear-gradient(135deg, #2b8ae6, #1e6fd0); color: #fff; }
+        .scan-btn input { display: none; }
+        .scan-raw {
+            margin-top: 10px; padding: 9px 11px; border-radius: 12px; background: #f4f8fd;
+            border: 1px dashed #cfe0ef; color: #2b4f6d; font-size: 0.76rem; line-height: 1.5;
+            word-break: break-all; display: none;
+        }
+        .scan-mask {
+            position: fixed; inset: 0; z-index: 10000; background: rgba(6, 18, 30, 0.93);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .scan-mask.show { display: flex; }
+        .scan-video {
+            width: min(92vw, 460px); max-height: 62vh; object-fit: cover;
+            border-radius: 16px; background: #000; border: 1px solid rgba(255,255,255,0.25);
+        }
+        .scan-tip { color: #cfe4f6; font-size: 0.78rem; margin-top: 12px; text-align: center; line-height: 1.5; }
+        .scan-close {
+            margin-top: 14px; border: 1px solid rgba(255,255,255,0.35); background: transparent;
+            color: #fff; border-radius: 999px; padding: 7px 18px; font-size: 0.8rem; cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -527,6 +559,7 @@
             🎯 点击 “生成机选号码” 开始
         </div>
     </div>
+    
 
     <!-- 最新开奖 -->
     <div class="draw-card" id="drawCard">
@@ -539,16 +572,17 @@
         <div class="draw-status" id="drawStatus">开奖日 21:15 后自动拉取，每 30 秒更新一次</div>
     </div>
 
-    <!-- 拍照对奖 -->
+    <!-- 扫码验奖 -->
     <div class="check-panel" id="checkPanel">
-        <div class="check-title">🧾 拍照对奖</div>
-        <div class="ocr-row">
-            <label class="photo-btn">📷 拍照 / 选图
-                <input type="file" id="photoInput" accept="image/*">
+        <div class="check-title">🔍 扫码验奖</div>
+        <div class="scan-row">
+            <button class="scan-btn primary" id="scanBtn">📷 扫彩票二维码</button>
+            <label class="scan-btn">🖼 选二维码图片
+                <input type="file" id="scanFileInput" accept="image/*">
             </label>
-            <span class="ocr-status" id="ocrStatus">可拍摄彩票或选择相册图片，自动识别号码</span>
+            <span class="ocr-status" id="ocrStatus">扫票面条形码/二维码，或直接手输号码核对</span>
         </div>
-        <img class="ocr-preview" id="ocrPreview" alt="彩票预览">
+        <div class="scan-raw" id="scanRaw"></div>
         <div class="check-grid">
             <input class="issue-input" id="chkIssue" inputmode="numeric" placeholder="期号" maxlength="7">
             <div class="num-row">
@@ -564,6 +598,13 @@
             <button class="check-btn" id="checkBtn">立即对奖</button>
         </div>
         <div class="check-result" id="checkResult"></div>
+    </div>
+
+    <!-- 扫码相机弹层 -->
+    <div class="scan-mask" id="scanMask">
+        <video class="scan-video" id="scanVideo" playsinline muted autoplay></video>
+        <div class="scan-tip" id="scanTip">把彩票下方的条形码或二维码对准框内，保持清晰、别反光</div>
+        <button class="scan-close" id="scanClose">取消</button>
     </div>
 
     <button id="fsBtn" title="全屏 / 退出全屏（F 键）" aria-label="切换全屏">
@@ -646,7 +687,7 @@
         function updateHints() {
             const rPool = getRedPool();
             const gPool = getGreenPool();
-
+            
             if (rPool.length >= 6) {
                 redPoolHint.textContent = `💡 当前红波池 ${rPool.length} 个号码，正常抽取。`;
                 redPoolHint.className = 'hint';
@@ -695,7 +736,7 @@
             while (tickets.length < groupCount && attempts < MAX_ATTEMPTS) {
                 attempts++;
                 let reds, autoReds = [];
-
+                
                 if (autoCompleted) {
                     const comp = autoCompleteReds(userReds, 6 - userReds.length);
                     if (!comp) break;
@@ -705,7 +746,7 @@
                     reds = randomSample(userReds, 6);
                     if (!reds) break;
                 }
-
+                
                 const blue = randomPick(greenPool);
                 if (blue === null) break;
 
@@ -959,78 +1000,67 @@
             if (!document.hidden) loadDraw(false);
         });
 
-        /* ===================== 拍照对奖 ===================== */
-        const photoInput = document.getElementById('photoInput');
-        const ocrPreview = document.getElementById('ocrPreview');
+        /* ===================== 扫码验奖 ===================== */
+        const scanBtn = document.getElementById('scanBtn');
+        const scanFileInput = document.getElementById('scanFileInput');
+        const scanRaw = document.getElementById('scanRaw');
+        const scanMask = document.getElementById('scanMask');
+        const scanVideo = document.getElementById('scanVideo');
+        const scanTip = document.getElementById('scanTip');
+        const scanClose = document.getElementById('scanClose');
         const ocrStatus = document.getElementById('ocrStatus');
         const chkIssue = document.getElementById('chkIssue');
         const chkRedEls = Array.prototype.slice.call(document.querySelectorAll('.chk-red'));
         const chkBlue = document.getElementById('chkBlue');
         const checkBtn = document.getElementById('checkBtn');
         const checkResult = document.getElementById('checkResult');
-        const TE = 'https://fastly.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+        const JSQR_URL = 'https://fastly.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
 
-        function ensureTesseract() {
-            if (window.Tesseract) return Promise.resolve(window.Tesseract);
-            return new Promise(function (resolve, reject) {
-                const s = document.createElement('script');
-                s.src = TE;
-                s.onload = function () { resolve(window.Tesseract); };
-                s.onerror = reject;
-                document.head.appendChild(s);
+        let scanStream = null;
+        let scanTimer = null;
+        let barcodeDetector = null;
+        let jsqrLoading = null;
+
+        function ensureJsQR() {
+            if (window.jsQR) return Promise.resolve(window.jsQR);
+            if (jsqrLoading) return jsqrLoading;
+            jsqrLoading = new Promise(function (resolve, reject) {
+                const sc = document.createElement('script');
+                sc.src = JSQR_URL;
+                sc.onload = function () { resolve(window.jsQR); };
+                sc.onerror = reject;
+                document.head.appendChild(sc);
             });
+            return jsqrLoading;
         }
 
-        function preparePhoto(file) {
-            return new Promise(function (resolve, reject) {
-                const reader = new FileReader();
-                reader.onload = function () {
-                    const img = new Image();
-                    img.onload = function () {
-                        const maxW = 1600;
-                        const scale = Math.min(2.2, Math.max(1, maxW / img.width));
-                        const w = Math.round(img.width * scale);
-                        const h = Math.round(img.height * scale);
-                        const cv = document.createElement('canvas');
-                        cv.width = w; cv.height = h;
-                        const ctx = cv.getContext('2d');
-                        ctx.drawImage(img, 0, 0, w, h);
-                        try {
-                            const data = ctx.getImageData(0, 0, w, h);
-                            const px = data.data;
-                            for (let i = 0; i < px.length; i += 4) {
-                                const g = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114);
-                                const v = g > 150 ? 255 : (g < 95 ? 0 : g);
-                                px[i] = px[i + 1] = px[i + 2] = v;
-                            }
-                            ctx.putImageData(data, 0, 0);
-                        } catch (e) {}
-                        resolve({ dataUrl: cv.toDataURL('image/jpeg', 0.9), canvas: cv });
-                    };
-                    img.onerror = reject;
-                    img.src = reader.result;
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
+        function fillCheckFields(parsed) {
+            if (parsed.issue) chkIssue.value = parsed.issue;
+            parsed.reds.forEach(function (v, i) {
+                if (chkRedEls[i]) chkRedEls[i].value = pad2(v);
             });
+            if (parsed.blue) chkBlue.value = pad2(parsed.blue);
         }
 
-        function parseNumbersFromText(text) {
-            const tokens = String(text).replace(/[Oo]/g, '0').split(/[^0-9]+/).filter(Boolean);
-            const nums = tokens.map(function (t) { return { v: parseInt(t, 10), raw: t }; });
+        /* 从扫码/条码文本里尽量提取期号与号码 */
+        function parseTicketText(text) {
+            const raw = String(text);
             const out = { issue: '', reds: [], blue: '' };
-            const issueMatch = String(text).match(/20\d{5}/);
-            if (issueMatch) out.issue = issueMatch[0];
+            const issueMatch = raw.match(/(20\d{5})/);
+            if (issueMatch) out.issue = issueMatch[1];
 
+            const tokens = raw.replace(/[Oo]/g, '0').split(/[^0-9]+/).filter(Boolean);
             const small = [];
-            nums.forEach(function (n) {
-                if (n.raw.length <= 2 && n.v >= 1 && n.v <= 33) small.push(n.v);
+            tokens.forEach(function (t) {
+                if (t.length <= 2) {
+                    const v = parseInt(t, 10);
+                    if (v >= 1 && v <= 33) small.push(v);
+                }
             });
             for (let i = 0; i + 7 <= small.length; i++) {
                 const six = small.slice(i, i + 6);
                 const bl = small[i + 6];
-                const uniq = new Set(six);
-                if (uniq.size === 6 && bl >= 1 && bl <= 16) {
+                if (new Set(six).size === 6 && bl >= 1 && bl <= 16) {
                     out.reds = six.slice();
                     out.blue = bl;
                     break;
@@ -1050,35 +1080,132 @@
             return out;
         }
 
-        function fillCheckFields(parsed) {
-            if (parsed.issue) chkIssue.value = parsed.issue;
-            parsed.reds.forEach(function (v, i) {
-                if (chkRedEls[i]) chkRedEls[i].value = pad2(v);
-            });
-            if (parsed.blue) chkBlue.value = pad2(parsed.blue);
+        function stopScan() {
+            if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+            if (scanStream) {
+                scanStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+                scanStream = null;
+            }
+            scanVideo.srcObject = null;
+            scanMask.classList.remove('show');
         }
 
-        photoInput.addEventListener('change', async function (e) {
+        function showScanRaw(text) {
+            scanRaw.style.display = 'block';
+            scanRaw.textContent = '扫码内容：' + (text.length > 160 ? text.slice(0, 160) + '…' : text);
+        }
+
+        function handleScanResult(text) {
+            stopScan();
+            if (!text) return;
+            showScanRaw(text);
+            const parsed = parseTicketText(text);
+            if (parsed.reds.length === 6 && parsed.blue) {
+                fillCheckFields(parsed);
+                ocrStatus.textContent = '已从码中解析出号码，正在核对…';
+                doCheck();
+            } else if (parsed.issue) {
+                chkIssue.value = parsed.issue;
+                ocrStatus.textContent = '识别到期号 ' + parsed.issue + '，票面号码未能离线解出，请按票面手输红蓝球后对奖';
+            } else {
+                ocrStatus.textContent = '这张票的码是加密票面信息，页面无法离线解出号码（官方验奖需福彩系统），请按票面手输号码核对';
+            }
+        }
+
+        function drawVideoToCanvas(cv, ctx) {
+            const w = scanVideo.videoWidth, h = scanVideo.videoHeight;
+            if (!w || !h) return null;
+            const scale = Math.min(1, 720 / Math.max(w, h));
+            cv.width = Math.round(w * scale);
+            cv.height = Math.round(h * scale);
+            ctx.drawImage(scanVideo, 0, 0, cv.width, cv.height);
+            return ctx.getImageData(0, 0, cv.width, cv.height);
+        }
+
+        async function scanLoop() {
+            if (!scanStream) return;
+            try {
+                if (barcodeDetector) {
+                    const codes = await barcodeDetector.detect(scanVideo);
+                    if (codes && codes.length && codes[0].rawValue) {
+                        handleScanResult(codes[0].rawValue);
+                        return;
+                    }
+                } else {
+                    const cv = document.createElement('canvas');
+                    const ctx = cv.getContext('2d', { willReadFrequently: true });
+                    const img = drawVideoToCanvas(cv, ctx);
+                    if (img) {
+                        const jsQR = await ensureJsQR();
+                        const res = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+                        if (res && res.data) { handleScanResult(res.data); return; }
+                    }
+                }
+            } catch (e) {}
+            scanTimer = setTimeout(scanLoop, 300);
+        }
+
+        async function openScan() {
+            scanMask.classList.add('show');
+            scanTip.textContent = '正在启动相机…';
+            if ('BarcodeDetector' in window) {
+                try { barcodeDetector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] }); }
+                catch (e) { barcodeDetector = null; }
+            }
+            try {
+                scanStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+                    audio: false
+                });
+                scanVideo.srcObject = scanStream;
+                await scanVideo.play();
+                scanTip.textContent = '把彩票下方的条形码或二维码对准取景框，保持清晰、别反光';
+                scanLoop();
+            } catch (err) {
+                stopScan();
+                ocrStatus.textContent = '无法打开相机（' + ((err && err.message) ? err.message.slice(0, 20) : '权限被拒绝') + '），可点“选二维码图片”，或手输号码核对';
+            }
+        }
+
+        scanBtn.addEventListener('click', openScan);
+        scanClose.addEventListener('click', stopScan);
+
+        scanFileInput.addEventListener('change', async function (e) {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-            ocrStatus.textContent = '正在识别号码…（首次加载识别引擎稍慢）';
+            ocrStatus.textContent = '正在识别图片中的二维码/条形码…';
             try {
-                const prep = await preparePhoto(file);
-                ocrPreview.src = prep.dataUrl;
-                ocrPreview.style.display = 'block';
-                const T = await ensureTesseract();
-                const worker = await T.createWorker('eng', 1, { logger: function () {} });
-                await worker.setParameters({ tessedit_char_whitelist: '0123456789' });
-                const rec = await worker.recognize(prep.dataUrl);
-                await worker.terminate();
-                const parsed = parseNumbersFromText(rec.data.text || '');
-                const got = parsed.reds.length === 6;
-                fillCheckFields(parsed);
-                ocrStatus.textContent = got
-                    ? '识别完成：期号 ' + (parsed.issue || '未识别') + '，号码已填入，请核对后对奖'
-                    : '识别不完整，已尽量填入，请手动补正后再对奖';
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                await new Promise(function (res, rej) { img.onload = res; img.onerror = rej; img.src = url; });
+                const cv = document.createElement('canvas');
+                const scale = Math.min(1.6, Math.max(1, 1000 / img.width));
+                cv.width = Math.round(img.width * scale);
+                cv.height = Math.round(img.height * scale);
+                const ctx = cv.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(img, 0, 0, cv.width, cv.height);
+
+                let text = '';
+                if ('BarcodeDetector' in window) {
+                    try {
+                        const det = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] });
+                        const codes = await det.detect(cv);
+                        if (codes && codes.length) text = codes[0].rawValue || '';
+                    } catch (e2) {}
+                }
+                if (!text) {
+                    const jsQR = await ensureJsQR();
+                    const data = ctx.getImageData(0, 0, cv.width, cv.height);
+                    const res = jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
+                    if (res && res.data) text = res.data;
+                }
+                URL.revokeObjectURL(url);
+                if (text) handleScanResult(text);
+                else {
+                    ocrStatus.textContent = '图片里没识别到二维码/条形码，请裁近一点或换张更清晰的图，也可手输号码核对';
+                }
             } catch (err) {
-                ocrStatus.textContent = '自动识别不可用（' + (err && err.message ? err.message.slice(0, 20) : '网络或浏览器限制') + '），请手动输入号码对奖';
+                ocrStatus.textContent = '识别失败（' + ((err && err.message) ? err.message.slice(0, 18) : '浏览器限制') + '），请手输号码核对';
             }
         });
 
