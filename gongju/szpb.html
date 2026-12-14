@@ -960,11 +960,31 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
             return n < 10 ? '0' + n : '' + n;
         }
 
+        // 2028 年起官方休市安排未公布，按「法定节假日窗口 + 农历」规则推算，宁可多判休市
+        function isCnHoliday(d) {
+            const key = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+            if (HOLIDAYS.has(key)) return true;                  // 2026 / 2027：交易所官方安排
+            const mo = d.getMonth() + 1, day = d.getDate();
+            if (mo === 1 && day <= 3) return true;               // 元旦
+            if (mo === 10 && day <= 7) return true;              // 国庆
+            if (mo === 5 && day <= 5) return true;               // 劳动节
+            if (mo === 4 && day >= 4 && day <= 6) return true;   // 清明
+            let l = null;
+            try { l = Solar.fromDate(d).getLunar(); } catch (e) {}
+            if (l) {
+                const lm = Math.abs(l.getMonth()), ld = l.getDay();
+                if (lm === 1 && ld <= 7) return true;            // 正月初一 ~ 初七
+                if (lm === 12 && ld >= 29) return true;          // 除夕
+                if (lm === 5 && ld <= 6) return true;            // 端午
+                if (lm === 8 && ld >= 15 && ld <= 16) return true; // 中秋
+            }
+            return false;
+        }
+
         function isTradingDay(d) {
             const w = d.getDay();
             if (w < 1 || w > 5) return false;
-            const key = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-            return !HOLIDAYS.has(key);
+            return !isCnHoliday(d);
         }
 
         const KIND_META = {
@@ -1233,22 +1253,36 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
             }
             startFireworks(grand
                 ? { scale: 2.2, duration: 60000 }     // 新年 / 春节：连放 1 分钟
-                : { scale: 1, duration: 8500 });
-            startBlessing(grand ? 60000 : 8200);
+                : { scale: 2.2, duration: 10000 });   // 开市 / 收盘：10 秒，倍率与春节一致
+            startBlessing(grand ? 60000 : 10000);
             if (label) console.log('[market] 庆典：' + kind + ' · ' + label);
         }
 
         /* ---------- 自动检测：开盘 / 收盘前 10 秒，以及刚发生时 ---------- */
+        // 错过整点的兜底：只要页面在事件发生前就已经打开，10 分钟内补到也照放一次
+        // （后台节流、系统休眠、锁屏都会让整点那一次 tick 被跳过）
+        const CATCHUP_WINDOW_SEC = 600;   // 补放窗口 10 分钟
+        let firstTickAt = 0;              // 页面开始计时的时间，用于排除「开着页面才刚打开就补放」
+        let lastTickAt = 0;
+
         function tick(now) {
             if (demoRunning) return;
+            const nowMs = now.getTime();
+            if (!firstTickAt) firstTickAt = nowMs;
+            lastTickAt = nowMs;
             if (!isTradingDay(now)) { hideCountdown(); return; }
 
             let matched = null, justHappened = null;
             EVENTS.forEach(e => {
-                const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), e.h, e.m, 0, 0);
-                const diff = Math.ceil((t - now) / 1000);
+                const t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), e.h, e.m, 0, 0).getTime();
+                const diff = Math.ceil((t - nowMs) / 1000);
                 if (diff > 0 && diff <= 10) matched = { diff, kind: e.kind, label: e.label };
-                if (diff <= 0 && diff > -3) justHappened = { kind: e.kind, label: e.label, key: now.toDateString() + '#' + e.label };
+                const late = nowMs - t;
+                if (late >= 0 && late <= CATCHUP_WINDOW_SEC * 1000 && t >= firstTickAt - 5000) {
+                    if (!justHappened || late < justHappened.late) {
+                        justHappened = { late, kind: e.kind, label: e.label, key: now.toDateString() + '#' + e.label };
+                    }
+                }
             });
 
             if (matched) { showCountdown(matched.diff, matched.label, false, matched.kind); return; }
@@ -1256,12 +1290,18 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
                 hideCountdown();
                 if (lastOpenKey !== justHappened.key) {
                     lastOpenKey = justHappened.key;
+                    if (justHappened.late > 3000) console.log('[market] 补放庆典：' + justHappened.label + '，延迟 ' + Math.round(justHappened.late / 1000) + ' 秒');
                     celebrate(justHappened.kind, justHappened.label);
                 }
                 return;
             }
             hideCountdown();
         }
+
+        // 从后台切回前台：立即补一次检测，不等下一次（可能被节流的）定时器
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) tick(new Date());
+        });
 
         /* ---------- 手动演示 ---------- */
         function stopDemo() {
@@ -2732,3 +2772,4 @@ body.show-ui .resolution-badge { opacity: 1; visibility: visible; }
 </script>
 </body>
 </html>
+<!-- （注：内容由AI生成） -->
